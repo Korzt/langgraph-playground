@@ -121,17 +121,25 @@ Source: [spec.md](spec.md). Status 2026-12-02:
     and `drafter-load-and-append` (loads, then saves without the new line). Real model
     errors; the tasks are right.
   - 3B drafter failures as on CPU: saves an empty document. The 3B varies between runs
-    even at temperature 0; the 7B doesn't. N=3 stays (the CI model is the 3B).
-  - The 3B scored 0.44 on CPU ×1 and 0.52 on GPU ×3: CPU and GPU outputs differ, so the
-    CI baseline must come from the CI setup (CPU, Ollama 0.40.19, `qwen2.5:3b`), e.g. the
-    `eval.yml` run's artifact or the CPU container, not from the GPU.
-  - Suggested for E0.3 (needs the user's call): `qwen2.5:7b` as the local default (clear
-    gap, fits 12 GB with room), `qwen2.5:3b` for CI (CPU runner). Judge: a larger model
-    than 7B, e.g. `qwen2.5:14b` (~9 GB, fits).
-- **E7 open:** `docker compose up` answering a real question (needs the PDF); GPU run on
-  the RTX 3060 (§8a.1/§8a.3); smoke job green in CI (needs a push).
-- **E6 open:** E6.3 subset timing on a real runner, E6.5 failing-gate PR, green scheduled
-  run: all need a push. CI model `qwen2.5:3b` is a placeholder until E0.3.
+    even at temperature 0; the 7B doesn't. N=3 stays.
+  - The 3B scored 0.44 on CPU ×1 and 0.52 on GPU ×3: CPU and GPU outputs differ, so a
+    baseline is only compared with runs on the same device (recorded in each result).
+  - Suggested for E0.3 (needs the user's call): `qwen2.5:7b` as the default (clear gap,
+    fits 12 GB with room); judge `qwen2.5:14b` (~9 GB, fits). No CI model any more (below).
+- **No LLM-related work in CI (user decision, 2026-12-02; spec §7 rewritten).** No chat
+  model, embedding model, AI call or model download in CI, nothing paid. Removed:
+  `eval.yml`, the retrieval-eval and `eval-data` jobs, the smoke job, the eval CLI's
+  `$GITHUB_STEP_SUMMARY` output. The Dockerfile no longer bakes in the embedding model: it
+  is fetched on first start into the API's data volume (Compose volume renamed `chroma` →
+  `app-data`, holds the store and the model). Checked: image builds with no model download
+  (992 MB, was 1.12 GB); as uid 10001 on a fresh volume the model downloads and embeds
+  (384 dims). CI is now the template job only: lint, offline tests (incl. the README table
+  check), image build and GHCR push from `main`. The image stays published; it runs the API
+  and needs an Ollama to point at (and the PDF committed, or it fails at start-up). README,
+  decision record (now "Where it runs: locally, not in CI", plus the rejected alternative)
+  and `thresholds.toml` updated. E6 is replaced by local runs; E7.6 smoke job dropped.
+- **E7 open:** `docker compose up` answering a real question (needs the PDF); the full
+  `compose.gpu.yaml` stack on the RTX 3060.
 - **E5 blocked:** E5.1 RAG questions (need the CBO PDF); E5.7 labels and E5.8 baseline
   runs and thresholds (need Ollama and E0.3 models).
 - **E4 open, needs a push (review first):** E4.3 throwaway PRs (lint fail, coverage fail),
@@ -180,9 +188,8 @@ Things found while turning the spec into epics. The epics below take them into a
 | Integration | pytest | Math MCP server over stdio through `langchain_mcp_adapters` | E3 |
 | Gate | `python.yml@v1` | Lint, 70% coverage | E4 |
 | Eval (offline) | pytest on `evals/` | Scorers on fixed inputs; runner with a fake model | E5 |
-| Eval (retrieval) | `ci.yml` job | hit@k, MRR with local embeddings, every PR | E6 |
-| Eval (live) | `eval.yml` | RAG answer and agent suites against the small model on Ollama, thresholds, regression | E6 |
-| Smoke | `ci.yml` compose job | Ollama, API and Go server start; `/health` is 200; one `/ask` answers | E7 |
+| Eval (live, local only) | `python -m evals run --check` | Retrieval, RAG and agent suites on Ollama, thresholds, regression | E5 |
+| Stack (local only) | `docker compose up` | Ollama, API and Go server start; `/health`; one `/ask` answers | E7 |
 
 The scorers are code that decides pass/fail, so they get their own unit tests (E5.6):
 a known-good and a known-bad answer per scorer.
@@ -352,9 +359,8 @@ tool calls to `END`) and seeing a test fail.
 - E5.7 LLM-as-judge for faithfulness (prompt in `prompts/judge-faithfulness.md`); label 10
   answers by hand; report agreement. **Report-only** until agreement is good enough to gate
   (record the bar in the decision record).
-- E5.8 First real runs with N=3 on both local sizes; commit `baseline.json` (the small
-  model's, which CI gates on) and the larger model's results for the README; set
-  thresholds just below the small model's baseline.
+- E5.8 First real runs with N=3; commit `baseline.json` from the default model; set
+  thresholds just below its baseline.
 
 **Acceptance**
 - [ ] Both suites run locally end to end against the real model
@@ -368,7 +374,10 @@ lower than the baseline.
 
 ---
 
-## E6. Evaluation in CI (spec §7)
+## E6. Evaluation in CI (spec §7): dropped 2026-12-02
+
+Replaced by local runs (spec §7): nothing LLM-related runs in CI. The workflows below were
+built, then removed. Kept for the record.
 
 **Stories**
 - E6.1 Retrieval eval job in `ci.yml` on every PR: local embeddings, hit@k and MRR gate,
@@ -415,16 +424,15 @@ Independent of E5–E6 once E2 is done.
 - E7.6b README GPU section: prerequisites per OS, which override to use, how to check.
   GPU is for local runs only; CI stays on CPU. Check on the RTX 3060: native Ollama for
   Windows first, then Compose + GPU on Docker Desktop's WSL2 backend.
-- E7.6 Smoke job in `ci.yml`: `docker compose up -d --build --wait` with the small model;
-  `/health` returns 200; one `/ask` returns an answer with a citation (drop it if too slow).
+- ~~E7.6 Smoke job in `ci.yml`~~: built, then dropped 2026-12-02 (no LLM-related work in
+  CI). The Compose stack is checked locally.
 
 **Acceptance**
 - [ ] `docker compose up` on a clean clone, with no `.env`, answers a question at `/ask`
-- [ ] Smoke job green in PR CI with no secrets
 - [ ] F8 checklist met
 - [ ] On the GPU machine, the GPU override runs the larger model with it fully (or mostly)
       in VRAM, shown by `ollama-device.sh`; CPU-only `docker compose up` still works
-**Tests**: API offline tests (E7.1) and the smoke job.
+**Tests**: API offline tests (E7.1); the Compose stack locally.
 
 ---
 
@@ -448,7 +456,8 @@ Can be drafted early; finalised after E6 and E7, since it shows their results.
 - [ ] Results table matches `baseline.json`
 - [ ] Decision record merged
 
-**Tests**: the results-table script fails if the README is out of date (run in CI).
+**Tests**: the results-table script fails if the README is out of date (a unit test, so it
+runs in CI with no model).
 
 ---
 

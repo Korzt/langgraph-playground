@@ -1,7 +1,7 @@
 # Eval gate: per suite, a minimum per metric, and the largest drop from the baseline
 # allowed per metric ([<suite>.tolerance]). See evals/gate.py.
 #
-# Minimums are set in E5.8, just below the small CI model's baseline, and justified in
+# Minimums are set in E5.8, just below the default model's baseline, and justified in
 # .spec/decisions/0001-evaluation.md. Until then a suite has tolerances only, so the
 # regression check works as soon as a baseline exists.
 #

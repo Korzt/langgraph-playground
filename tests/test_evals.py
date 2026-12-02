@@ -384,7 +384,7 @@ def cli_env(monkeypatch, tmp_path):
     import agentlab.models
 
     monkeypatch.setattr(agentlab.cli, "load_dotenv", lambda: None)
-    for name in ("LLM_PROVIDER", "LLM_MODEL", "JUDGE_MODEL", "GITHUB_STEP_SUMMARY"):
+    for name in ("LLM_PROVIDER", "LLM_MODEL", "JUDGE_MODEL"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(gate, "BASELINE", tmp_path / "baseline.json")
     monkeypatch.setattr(gate, "THRESHOLDS", tmp_path / "thresholds.toml")
@@ -408,8 +408,6 @@ def agents_file(tmp_path, monkeypatch):
 def test_cli_run_writes_result_and_baseline(cli_env, tmp_path, monkeypatch, capsys):
     agents_file(tmp_path, monkeypatch)
     cli_env(tool_call("add", {"a": 2, "b": 2}), AIMessage("Answer: 4"))
-    summary = tmp_path / "summary.md"
-    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
     out = tmp_path / "runs"
     code = cli.main(
         ["run", "--suite", "agents", "--repeats", "1", "--out", str(out), "--update-baseline"]
@@ -421,7 +419,6 @@ def test_cli_run_writes_result_and_baseline(cli_env, tmp_path, monkeypatch, caps
     assert result["prompts"] == {"react": "1", "drafter": "1"}
     assert result["dataset"]["items"] == 1
     assert result_file.with_suffix(".md").is_file()
-    assert "### Eval: agents" in summary.read_text(encoding="utf-8")
     baseline = json.loads(gate.BASELINE.read_text(encoding="utf-8"))
     assert "items" not in baseline["agents"]
 

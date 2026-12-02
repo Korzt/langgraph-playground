@@ -1,10 +1,9 @@
 # langgraph-playground
 
 [![CI](https://github.com/Korzt/langgraph-playground/actions/workflows/ci.yml/badge.svg)](https://github.com/Korzt/langgraph-playground/actions/workflows/ci.yml)
-[![Eval](https://github.com/Korzt/langgraph-playground/actions/workflows/eval.yml/badge.svg)](https://github.com/Korzt/langgraph-playground/actions/workflows/eval.yml)
 
 LangGraph agents and a RAG service that run fully offline on an open-source model, with an
-evaluation harness that scores them in CI: **agents and RAG, and how I know they work.**
+evaluation harness that scores them: **agents and RAG, and how I know they work.**
 
 `docker compose up` starts Ollama, the RAG API and a Go product server. No API key and no
 `.env` are needed; Gemini is optional.
@@ -17,13 +16,14 @@ evaluation harness that scores them in CI: **agents and RAG, and how I know they
 | Tool calling over **MCP**: three stdio servers, loaded as LangGraph tools | [`mcp_agent.py`](src/agentlab/mcp_agent.py), [`servers/`](src/agentlab/servers/) |
 | **Retrieval-augmented generation**: PDF ingest by page, local embeddings, Chroma store rebuilt only when its inputs change, answers that cite pages or refuse | [`rag/ingest.py`](src/agentlab/rag/ingest.py), [`rag/retrieve.py`](src/agentlab/rag/retrieve.py), [`prompts/rag.md`](prompts/rag.md) |
 | **LLM evaluation**: fixed datasets, deterministic scorers, N runs per item with spread and flaky items, a report-only LLM judge checked against hand labels | [`evals/`](evals/), [`scorers.py`](evals/scorers.py), [decision record](.spec/decisions/0001-evaluation.md) |
-| **Model quality gate in CI**: thresholds and a regression check against a stored baseline; retrieval on every PR, agents and RAG on a model in the runner | [`gate.py`](evals/gate.py), [`ci.yml`](.github/workflows/ci.yml), [`eval.yml`](.github/workflows/eval.yml) |
+| **Quality gate**: thresholds and a regression check against a stored baseline; `--check` exits 1 when a metric falls below its minimum or drops too far | [`gate.py`](evals/gate.py), [`thresholds.toml`](evals/thresholds.toml) |
 | **Runs fully offline on a self-hosted open-source model**: Ollama for chat, fastembed in-process for embeddings, GPU optional | [`models.py`](src/agentlab/models.py), [`compose.yaml`](compose.yaml) |
 | Offline tests with a scripted fake LLM: no key and no network (blocked by a fixture), 70% coverage gate | [`tests/`](tests/), [`conftest.py`](tests/conftest.py) |
-| Containers and Compose: multi-stage, non-root images with health checks, a CI smoke test of the whole stack | [`Dockerfile`](Dockerfile), [`compose.yaml`](compose.yaml) |
+| Containers and Compose: multi-stage, non-root images with health checks; one command starts the model server, the API and the Go server | [`Dockerfile`](Dockerfile), [`compose.yaml`](compose.yaml) |
 
 CI reuses the workflows from [`korzt/github-actions`](https://github.com/Korzt/github-actions):
-lint, tests with the coverage gate, and the image pushed to GHCR from `main`.
+lint, the offline tests with the coverage gate, and the image pushed to GHCR from `main`.
+CI never runs a model, by design: the evals run on your machine, on a GPU or CPU.
 
 **Stack:** Python 3.12, LangGraph, LangChain core, Ollama (Qwen2.5), fastembed, Chroma,
 pypdf, MCP (FastMCP), FastAPI, Go, Docker Compose, GitHub Actions, pytest, ruff.
@@ -59,7 +59,7 @@ flowchart LR
     A --> G{gate}
     TH[thresholds.toml] --> G
     B[(baseline.json)] --> G
-    G -- pass / fail --> CI[CI job and summary]
+    G -- pass / fail --> X[exit code and report]
 ```
 
 The regression check only compares runs on the same dataset hash, and latency is recorded
@@ -98,8 +98,8 @@ curl -X POST http://localhost:8000/ask -H "Content-Type: application/json" `
 
 The answer comes back with the pages it cited, the pages it retrieved, and whether it
 refused. Compose starts Ollama, pulls the model, and starts the product server and the API
-(`/ask`, `/health`, docs at `/docs`). The first start downloads the model (2–5 GB) and
-builds the vector store; later starts reuse both.
+(`/ask`, `/health`, docs at `/docs`). The first start downloads the chat model (2–5 GB)
+and the embedding model (~70 MB) and builds the vector store; later starts reuse all three.
 
 ### On a GPU
 
@@ -119,7 +119,7 @@ bash scripts/ollama-device.sh   # e.g. "qwen2.5:7b: 5.4 GB, 100% in VRAM -> GPU"
 ```
 
 If a machine has two GPUs and the model lands on the wrong one, set
-`CUDA_VISIBLE_DEVICES=0` for Ollama. CI always runs on CPU.
+`CUDA_VISIBLE_DEVICES=0` for Ollama.
 
 ### Without Docker
 
@@ -160,10 +160,10 @@ python -m evals run --suite rag --judge          # adds faithfulness (JUDGE_MODE
 python -m evals.table                            # refresh the results table above
 ```
 
-Results go to `evals/results/runs/` (JSON and markdown). CI runs the retrieval suite on
-every PR (`ci.yml`), and the agent and RAG suites against a small model on Ollama in the
-runner (`eval.yml`): a `pr`-tagged subset on PRs that touch prompts or agents, the full set
-weekly and on demand. How the datasets, scorers and thresholds were chosen:
+Results go to `evals/results/runs/` (JSON and markdown). The evals run locally against
+Ollama; CI runs no model and makes no AI calls, so it needs no hosted model and costs
+nothing. Run them before changing a prompt or an agent, with `--check` to apply the gate.
+How the datasets, scorers and thresholds were chosen:
 [decision record 0001](.spec/decisions/0001-evaluation.md).
 
 ## What I'd do next
@@ -174,10 +174,10 @@ weekly and on demand. How the datasets, scorers and thresholds were chosen:
   provider is one setting), with latency and cost per correct answer.
 - **Fix the drafter through the eval**: a `save` that refuses an empty document, so the
   model gets tool feedback, and a prompt v2; kept only if the agents suite improves.
-- **Deploy to kind with Helm**: a CI job that deploys the stack to a throwaway cluster and
-  runs the same smoke test.
-- **Share the eval job**: move `eval.yml` into `korzt/github-actions` once a second repo
-  needs it.
+- **Deploy to kind with Helm**: the stack on a throwaway local cluster, with a smoke test
+  of `/health` and `/ask`.
+- **A second document**: RAG questions over another report, to check the prompt and chunking
+  aren't tuned to one document.
 
 ## Credits
 

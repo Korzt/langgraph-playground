@@ -3,6 +3,7 @@
 Status: In progress, 2026-12-02. Open questions 1–7 answered (gitleaks deferred, model
 choice open in E0.3). Agents are rewritten (Open question 2); §3 revised for it. E1 done. Progress: [epics.md](epics.md).
 Offline-by-default decided 2026-12-02 (Open question 5).
+No LLM-related work in CI, decided 2026-12-02 (§7).
 
 ## Context
 
@@ -200,28 +201,22 @@ Lives in `evals/`, runnable locally (`python -m evals run --suite rag`) and in C
 6. **Regression check:** compare against the baseline and fail if a metric drops by more than
    its tolerance, even when it's still above the absolute threshold.
 
-### 7. Evaluation in CI
+### 7. Evaluation: local, not in CI
 
-No secrets anywhere: everything runs on the runner.
+**Changed 2026-12-02 (user decision): nothing LLM-related runs in CI.** No chat model, no
+embedding model, no AI calls, no model or Ollama downloads, and nothing to pay for. The
+earlier plan (a retrieval eval on every PR, `eval.yml` with Ollama on the runner, a Compose
+smoke job with a model) was built in E6/E7 and removed.
 
-1. **Retrieval eval on every PR**, as a job in `ci.yml`: local embeddings only, no chat
-   model, fast and repeatable. Gates hit@k and MRR. The `fastembed` model is cached with
-   `actions/cache`.
-2. **Answer and agent evals** in `.github/workflows/eval.yml`: Ollama started on the runner
-   (install script or service container), the small CI model pulled and cached. Triggers:
-   `workflow_dispatch`, weekly schedule, and pull requests that change `prompts/`,
-   `evals/` or `src/agentlab/` (fork PRs included, since there's no secret).
-3. CPU-only runners are slow: a fixed subset on PRs, the full set on schedule. Concurrency
-   group and a job timeout. Measure the subset's run time in E6 and size it to stay under
-   ~15 minutes.
-4. The CI model is the small one, so CI thresholds are set against the small model's
-   baseline. The README results table shows both sizes (the larger one run locally, with
-   the command to reproduce it).
-5. Results uploaded as an artifact and written to the job summary.
-6. Show the eval gate failing once: a deliberately weakened prompt (or `k=1`) on a throwaway
-   PR; link the run.
-7. **Stays in this repo for now** (Open question 4). Extracting an `llm-eval.yml` into
-   `github-actions` is a separate spec there, once a second repo needs it.
+1. The evals run locally against Ollama: `python -m evals run --suite <suite> --check`,
+   before a prompt, tool or agent change is kept. GPU or CPU; results record the device.
+2. Baselines and results are committed from local runs; the README results table is
+   generated from `baseline.json`.
+3. CI keeps what needs no model: lint, the offline tests (scripted fake model, fake
+   embeddings, network blocked), including the harness's own unit tests and the check that
+   the README table matches the baseline, and the image build (no model in the image).
+4. Show the eval gate failing once, locally: a deliberately weakened prompt (or `k=1`);
+   record the output.
 
 ### 8. Service, container and Compose (F3, F8)
 
@@ -236,10 +231,9 @@ No secrets anywhere: everything runs on the runner.
    `docker compose up` on a clean clone starts everything; **no `.env` needed**. The first
    start downloads the model (2–5 GB); the README says so.
 4. GPU is optional; CPU is the default and always works. See §8a.
-5. CI smoke job in `ci.yml` after the template call: `docker compose up -d --build --wait`
-   with the small CI model, `GET /health` returns 200, and one `POST /ask` returns a
-   non-empty answer with a citation. (Possible now that no key is needed; drop the `/ask`
-   call if it makes PR CI too slow.)
+5. No CI smoke job (§7: nothing LLM-related in CI). The image downloads no model at build;
+   the embedding model is fetched on first start into the data volume. The Compose stack is
+   checked locally.
 
 ### 8a. GPU support
 
@@ -306,10 +300,10 @@ detects or asks for a GPU: Ollama uses one when it can see it.
 - [ ] Offline test suite needs no key or network
 - [ ] Eval harness: RAG and agent suites, deterministic scorers, N repeats, thresholds,
       baseline, regression check
-- [ ] Retrieval eval gates every PR; `eval.yml` runs on dispatch, schedule and prompt
-      changes with Ollama on the runner; eval gate shown failing once; no secrets used
+- [ ] No model, AI call or model download in CI; evals run locally with `--check`; eval gate
+      shown failing once (locally)
 - [ ] `docker compose up` on a clean clone, with no `.env`, starts Ollama, the API and the
-      Go server; smoke job green
+      Go server (checked locally)
 - [ ] Dockerfile multi-stage, non-root, health check
 - [ ] GPU run documented and checked on real hardware (§8a.1 or §8a.3); `ollama-device.sh`
       shows the model in VRAM; eval results record the device

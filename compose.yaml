@@ -46,7 +46,7 @@ services:
       OLLAMA_BASE_URL: http://ollama:11434
       GO_SERVER_URL: http://products:3000
     volumes:
-      - chroma:/data
+      - app-data:/data # vector store and embedding model, kept across restarts
     depends_on:
       ollama:
         condition: service_healthy
@@ -57,4 +57,4 @@ services:
 
 volumes:
   ollama-models:
-  chroma:
+  app-data:

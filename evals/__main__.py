@@ -142,10 +142,6 @@ def run(args, config) -> int:
     path = write_result(result, report, args.out)
     print(report)
     print(f"Result: {path}")
-    summary = os.environ.get("GITHUB_STEP_SUMMARY")
-    if summary:
-        with open(summary, "a", encoding="utf-8") as file:
-            file.write(report)
 
     if args.update_baseline:
         if args.subset:

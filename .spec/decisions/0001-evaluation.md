@@ -7,9 +7,9 @@ and recorded at the end.
 ## Context
 
 The repo claims agents and RAG that work. A claim like that needs a number, a way to
-reproduce it, and a CI job that fails when it gets worse. The models are small open-source
-models on CPU in CI, so answers vary between runs and the scoring has to be cheap, repeatable
-and explainable when it fails.
+reproduce it, and a gate that fails when it gets worse. The models are open-source models
+on a local GPU or CPU, so answers can vary between runs and the scoring has to be cheap,
+repeatable and explainable when it fails.
 
 ## Decision
 
@@ -62,7 +62,7 @@ end of the eval.
 
 `evals/thresholds.toml`, per suite:
 
-- **Minimums**, set just below the small CI model's baseline, so the gate catches real
+- **Minimums**, set just below the default model's baseline, so the gate catches real
   drops without failing on run-to-run noise.
 - **Tolerances**: the largest drop from the committed baseline allowed per metric, even
   above the minimum. 0 for retrieval (no model, fully deterministic), 0.10 for most model
@@ -72,14 +72,17 @@ Report-only metrics are never gated. The baseline comes from the full dataset on
 runner refuses a subset), and the README's results table is generated from it, with a test
 that fails if they disagree.
 
-### In CI
+### Where it runs: locally, not in CI
 
-- Retrieval on every PR: embeddings only, no chat model, deterministic.
-- Agents and RAG in `eval.yml` on Ollama in the runner, on CPU with the small model: a
-  `pr`-tagged subset on PRs that touch prompts, evals or agents, the full set weekly and on
-  demand. No secrets, so fork PRs run it too.
-- Latency is recorded with the device the model ran on, so CPU and GPU timings are never
-  compared as if equal.
+The evals run on the developer's machine against Ollama (`python -m evals run --check`),
+before a prompt, tool or agent change is kept. CI runs no model and makes no AI calls
+(decided 2026-12-02): no hosted model, nothing to pay for, and no multi-gigabyte model or
+Ollama download per run. CI does run the harness's own unit tests (scorers, runner, gate)
+with a fake model, and the test that keeps the README's results table in line with the
+baseline.
+
+Latency is recorded with the device the model ran on, so CPU and GPU timings are never
+compared as if equal.
 
 ### When the judge is trusted
 
@@ -92,13 +95,16 @@ the answer, not a verdict. A judge that gives no verdict counts as no score, not
 ## Alternatives considered
 
 - **LLM judge for everything** (correctness, citations): flexible wording, but slower,
-  needs a second model in CI, varies between runs, and its errors are hard to explain.
+  needs a second, larger model, varies between runs, and its errors are hard to explain.
   Kept for the one thing plain code can't check: whether the answer stays within its
   sources.
 - **Embedding similarity to a reference answer**: no single threshold separates a right
   number from a wrong one in the same sentence.
 - **One run per item**: a sampled model can pass and fail the same item on the same
   prompt. One run would make the gate a coin toss on those items, and hide which they are.
+- **Model evals in CI** (Ollama on the GitHub runner, a small model on CPU): automatic, but
+  each run downloads Ollama (~1.6 GB) and a model, the CPU runner forces a weaker model than
+  the one used, and CI is kept free of AI calls. Rejected 2026-12-02.
 - **Eval framework** (Ragas, DeepEval): their main metrics are LLM-judged. A small harness
   shows the method and keeps the gate deterministic.
 
@@ -106,12 +112,12 @@ the answer, not a verdict. A judge that gives no verdict counts as no score, not
 
 - Wording that hides a required fact (rounded numbers, "trillion" spelled differently) is
   scored wrong. The normaliser covers the common forms; the rest is fixed in the dataset.
-- The small CI model sets the CI bar. The larger model is run locally and reported in the
-  README with the command to reproduce it.
+- Nothing stops a change that skips the eval from merging: the gate is a local habit, not a
+  CI check. The results table and baseline in the repo show when it was last run.
 - Prompt and tool changes go through the eval: a change is kept only if the suite holds or
   improves.
 
 ## Thresholds
 
-To be filled in at the first baseline (E5.8): the small model's baseline per metric, the
+To be filled in at the first baseline (E5.8): the default model's baseline per metric, the
 minimum chosen below it, and why.
