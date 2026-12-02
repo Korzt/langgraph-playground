@@ -144,6 +144,11 @@ Source: [spec.md](spec.md). Status 2026-12-02:
   the answers (`suites.judge_runs`), so the judge loads once. A judge error logs a warning
   and leaves that answer unscored. Tests: order (all answers, then all verdicts), failure.
   Not yet checked on real models (the RAG suite needs the PDF).
+- **E0.2 done (2026-12-02): gitleaks clean.** gitleaks v8.30.1 in Docker
+  (`ghcr.io/gitleaks/gitleaks`), `git` mode over all 19 commits on every branch
+  (`git rev-list --all`): no leaks. A `dir` scan of the working tree found 74 hits, all in
+  `.venv/` (third-party packages' test keys); `.venv/` and `.env` are git-ignored, so none
+  can be committed. Run again before the first push if history changes.
 - **E0.3 decided (user, 2026-12-02): `qwen2.5:3b` default, `qwen2.5:7b` judge.** Small on
   purpose: no more large downloads, the project is for learning, tuning to a model comes
   later. Both were already pulled; together they fit in VRAM (7.5 GB). The judge defaults
