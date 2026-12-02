@@ -9,7 +9,24 @@ from __future__ import annotations
 import re
 from collections.abc import Collection, Sequence
 
-from agentlab.rag.agent import REFUSAL
+# Shared with the API, so the eval and the service read answers the same way.
+from agentlab.rag.agent import cited_pages, is_refusal
+
+__all__ = [
+    "citations_grounded",
+    "cited_pages",
+    "contains_all",
+    "contains_fact",
+    "facts_present",
+    "final_number",
+    "hit_at_k",
+    "is_refusal",
+    "normalise",
+    "number_matches",
+    "reciprocal_rank",
+    "refusal_correct",
+    "trajectory_match",
+]
 
 # --- Retrieval ------------------------------------------------------------------------------
 
@@ -69,22 +86,9 @@ def facts_present(answer: str, facts: Sequence[str]) -> float:
 # --- Refusals and citations -----------------------------------------------------------------
 
 
-def is_refusal(answer: str) -> bool:
-    return normalise(REFUSAL) in normalise(answer)
-
-
 def refusal_correct(answer: str, answerable: bool) -> float:
     """1.0 when the answer refuses exactly when it should."""
     return 1.0 if is_refusal(answer) != answerable else 0.0
-
-
-_BRACKETS = re.compile(r"\[([^\]]*)\]")
-_PAGE = re.compile(r"\bp{1,2}\.\s*(\d+)")
-
-
-def cited_pages(answer: str) -> set[int]:
-    """Pages cited as [p. 12], [p. 3; p. 5] or [pp. 3]."""
-    return {int(page) for inner in _BRACKETS.findall(answer) for page in _PAGE.findall(inner)}
 
 
 def citations_grounded(answer: str, retrieved_pages: Collection[int]) -> float:

@@ -23,22 +23,30 @@ jobs:
       contents: read
       packages: write
 
-  # Until the RAG question set exists (epics E5.1) the retrieval eval is skipped, with a
-  # notice, rather than failing every PR.
+  # Until the RAG document and its question set are committed (epics E2.8, E5.1), the
+  # jobs that need them are skipped, with a notice, rather than failing every PR.
   eval-data:
     runs-on: ubuntu-latest
     outputs:
+      document: ${{ steps.data.outputs.document }}
       ready: ${{ steps.data.outputs.ready }}
     steps:
       - uses: actions/checkout@v5
       - id: data
         run: |
-          if [ -f evals/rag/questions.jsonl ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+          document=false; ready=false
+          if [ -f resources/cbo-budget-and-economic-outlook.pdf ]; then
+            document=true
           else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Retrieval eval skipped: evals/rag/questions.jsonl doesn't exist yet"
+            echo "::notice::Smoke test skipped: the RAG document isn't in resources/ yet"
           fi
+          if [ "$document" = true ] && [ -f evals/rag/questions.jsonl ]; then
+            ready=true
+          else
+            echo "::notice::Retrieval eval skipped: no RAG document or question set yet"
+          fi
+          echo "document=$document" >> "$GITHUB_OUTPUT"
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
 
   # Retrieval eval on every PR: local embeddings only, no chat model, deterministic.
   # Gates hit@k and MRR (evals/thresholds.toml) and regression against the baseline.
@@ -83,3 +91,32 @@ jobs:
           name: retrieval-eval
           path: evals/results/runs/
           if-no-files-found: ignore
+
+  # The whole stack from a clean checkout, no .env and no secrets: Ollama with the small
+  # CI model, the Go product server and the API. /health, then one real question.
+  smoke:
+    needs: [python, eval-data]
+    if: needs.eval-data.outputs.document == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LLM_MODEL: qwen2.5:3b # the small CI model; placeholder until E0.3
+    steps:
+      - uses: actions/checkout@v5
+      # --build: the template doesn't share its image, so test this commit's code.
+      - name: Start the stack
+        timeout-minutes: 20
+        run: docker compose up -d --build --wait --wait-timeout 900
+      - name: Health check
+        run: curl --fail --silent --show-error http://localhost:8000/health
+      - name: Ask a question
+        timeout-minutes: 5
+        run: |
+          curl --fail --silent --show-error -H "Content-Type: application/json"             -d '{"question": "What is the projected federal budget deficit for fiscal year 2026?"}'             http://localhost:8000/ask | tee answer.json
+          jq -e '(.answer | length > 0) and (.retrieved_pages | length > 0)' answer.json
+      - name: Container logs
+        if: failure()
+        run: docker compose logs --tail 200
+      - name: Stop the stack
+        if: always()
+        run: docker compose down

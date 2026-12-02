@@ -18,10 +18,12 @@ from typing import Annotated, Any, TypedDict
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, AnyMessage, SystemMessage, ToolMessage
+from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
+from langgraph.types import Command
 
 
 class LoopState(TypedDict, total=False):
@@ -41,11 +43,36 @@ def build_tool_agent(
     max_steps: int,
     state_schema: type = LoopState,
     done: Callable[[Any], bool] | None = None,
+    sequential_tools: bool = False,
 ):
-    """Compile the loop. `system` is the system prompt, or a function of the state."""
+    """Compile the loop. `system` is the system prompt, or a function of the state.
+
+    `sequential_tools`: when the model makes several tool calls in one step, run them in
+    order, each seeing the state the previous one left. Needed when tools change state
+    other tools read (the drafter's `update` then `save`); by default they run in parallel
+    against the same state.
+    """
     if max_steps <= 0:
         raise ValueError("max_steps must be positive")
     bound = model.bind_tools(list(tools))
+    tool_node = ToolNode(list(tools), handle_tool_errors=True)
+
+    def run_tools_in_order(state, config: RunnableConfig) -> dict:
+        *history, step = state["messages"]
+        working = dict(state)
+        produced: list[AnyMessage] = []
+        changed: dict = {}
+        for call in step.tool_calls:
+            one_call = step.model_copy(update={"tool_calls": [call]})
+            result = tool_node.invoke({**working, "messages": [*history, one_call]}, config)
+            for item in result if isinstance(result, list) else [result]:
+                update = item.update if isinstance(item, Command) else item
+                for key, value in update.items():
+                    if key == "messages":
+                        produced.extend(value)
+                    else:
+                        working[key] = changed[key] = value
+        return {"messages": produced, **changed}
 
     def system_message(state) -> SystemMessage:
         return SystemMessage(system(state) if callable(system) else system)
@@ -81,7 +108,7 @@ def build_tool_agent(
 
     graph = StateGraph(state_schema)
     graph.add_node("model", call_model)
-    graph.add_node("tools", ToolNode(list(tools), handle_tool_errors=True))
+    graph.add_node("tools", run_tools_in_order if sequential_tools else tool_node)
     graph.add_node("step_limit", stop_at_limit)
     graph.add_edge(START, "model")
     graph.add_conditional_edges("model", after_model, ["tools", "step_limit", END])

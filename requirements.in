@@ -23,5 +23,9 @@ mcp
 langchain-mcp-adapters
 httpx
 
+# Service (agentlab.api)
+fastapi
+uvicorn
+
 # Config
 python-dotenv

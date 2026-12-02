@@ -80,3 +80,34 @@ def test_list_files(tmp_path):
     (tmp_path / "a.md").write_text("", encoding="utf-8")
     (tmp_path / "subdir").mkdir()
     assert list_files.invoke({}) == "a.md\nb.md"
+
+
+def test_update_and_save_in_one_step_saves_the_update(scripted, tmp_path):
+    """A model may send update + save in one step (qwen2.5:3b makes several calls per step
+    on the calculator). Run in parallel, save wrote the document as it was before the
+    update; the loop's sequential_tools option runs them in order."""
+    one_step = AIMessage(
+        "",
+        tool_calls=[
+            {"name": "update", "args": {"content": "milk, eggs, bread"}, "id": "c1"},
+            {"name": "save", "args": {"filename": "list.md"}, "id": "c2"},
+        ],
+    )
+    state = run(scripted(one_step), tmp_path)
+    assert (tmp_path / "list.md").read_text(encoding="utf-8") == "milk, eggs, bread"
+    assert state["document"] == "milk, eggs, bread"
+    assert [m.tool_call_id for m in state["messages"] if m.type == "tool"] == ["c1", "c2"]
+
+
+def test_failed_call_in_a_step_does_not_stop_the_next(scripted, tmp_path):
+    one_step = AIMessage(
+        "",
+        tool_calls=[
+            {"name": "load", "args": {"filename": "missing.md"}, "id": "c1"},
+            {"name": "update", "args": {"content": "fresh"}, "id": "c2"},
+        ],
+    )
+    state = run(scripted(one_step, AIMessage("ok")), tmp_path)
+    statuses = [m.status for m in state["messages"] if m.type == "tool"]
+    assert statuses == ["error", "success"]
+    assert state["document"] == "fresh"

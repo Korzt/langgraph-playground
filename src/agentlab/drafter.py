@@ -102,6 +102,7 @@ def build_graph(model: BaseChatModel, system: str, drafts_dir: Path, *, max_step
         max_steps=max_steps,
         state_schema=DrafterState,
         done=lambda state: bool(state.get("saved_to")),
+        sequential_tools=True,  # update-then-save in one step must save the update
     )
 
 

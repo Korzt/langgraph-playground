@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import statistics
 import subprocess
 import traceback
@@ -12,13 +13,14 @@ from evals.suites import REPORT_ONLY, Context, ItemRun
 
 
 def git_sha() -> str:
+    """This commit; from git, else GitHub's env (e.g. in a container without git)."""
     try:
         out = subprocess.run(
             ["git", "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True, check=True
         )
         return out.stdout.strip()
     except (OSError, subprocess.CalledProcessError):
-        return "unknown"
+        return os.environ.get("GITHUB_SHA", "")[:7] or "unknown"
 
 
 def safe_run(run_item: Callable, item, ctx: Context) -> ItemRun:
@@ -115,7 +117,12 @@ def markdown(result: dict, gate: list[str] | None = None, notes: list[str] | Non
         label = f"{name} (report only)" if name in result["report_only"] else name
         lines.append(f"| {label} | {value:.3f} | {low} | {high} |")
     lines.append("")
-    lines.append(f"Mean latency per item: {result['latency_s']:.2f}s")
+    device = result.get("device")
+    where = ""
+    if device:
+        where = f" on {device['placement']} ({device['vram_share']:.0%} in VRAM"
+        where += f", {device['gpu']})" if device.get("gpu") else ")"
+    lines.append(f"Mean latency per item: {result['latency_s']:.2f}s{where}")
     if result["flaky"]:
         lines.append(f"Flaky (passed some runs): {', '.join(result['flaky'])}")
     if result["failing"]:

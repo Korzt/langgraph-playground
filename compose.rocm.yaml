@@ -1,0 +1,10 @@
+# AMD GPU for Ollama (Linux only). UNTESTED: no AMD hardware was available.
+#   docker compose -f compose.yaml -f compose.rocm.yaml up --build
+services:
+  ollama:
+    image: ollama/ollama:0.40.19-rocm
+    devices:
+      - /dev/kfd
+      - /dev/dri
+  ollama-pull:
+    image: ollama/ollama:0.40.19-rocm

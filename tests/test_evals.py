@@ -518,3 +518,30 @@ def test_cli_reports_dataset_errors(cli_env, tmp_path, monkeypatch, capsys):
     cli_env()
     assert cli.main(["run", "--suite", "agents", "--out", str(tmp_path)]) == 2
     assert "missing agent" in capsys.readouterr().err
+
+
+def test_describe_calls_groups_parallel_calls():
+    messages = [
+        AIMessage(
+            "",
+            tool_calls=[
+                {"name": "add", "args": {"a": 4, "b": 8}, "id": "1"},
+                {"name": "add", "args": {"a": 8, "b": 15}, "id": "2"},
+            ],
+        ),
+        AIMessage("", tool_calls=[{"name": "divide", "args": {"a": 27, "b": 3}, "id": "3"}]),
+        AIMessage("Answer: 9"),
+    ]
+    assert suites.describe_calls(messages) == "add(a=4, b=8) + add(a=8, b=15) | divide(a=27, b=3)"
+    assert suites.tool_sequence(messages) == ["add", "add", "divide"]
+
+
+def test_git_sha_falls_back_to_github_env(monkeypatch):
+    def no_git(*args, **kwargs):
+        raise FileNotFoundError("git")
+
+    monkeypatch.setattr(runner.subprocess, "run", no_git)
+    monkeypatch.setenv("GITHUB_SHA", "0123456789abcdef")
+    assert runner.git_sha() == "0123456"
+    monkeypatch.delenv("GITHUB_SHA")
+    assert runner.git_sha() == "unknown"

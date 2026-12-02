@@ -20,6 +20,7 @@ tool errors returned to the model instead of crashing the run.
 | MCP agent | `python -m agentlab.mcp_agent` | Tools from MCP servers over stdio: arithmetic, product catalog, US weather |
 | Drafter | `python -m agentlab.drafter` | Edits a document with you; saves to `drafts/` |
 | RAG | `python -m agentlab.rag` | Answers questions about a CBO report, citing pages |
+| RAG API | `docker compose up` | The RAG agent over HTTP: `POST /ask`, `GET /health` |
 
 - `src/agentlab/`: the package (`config.py`, `models.py`, `prompts.py`, agents)
 - `src/agentlab/servers/`: the MCP servers (`python -m agentlab.servers.<name>`)
@@ -27,7 +28,45 @@ tool errors returned to the model instead of crashing the run.
 - `servers/go-json-server/`: Go HTTP server behind the product catalog tool
 - `resources/`: the RAG document (see `resources/SOURCES.md`)
 
-## Setup
+## Run it with Docker
+
+```powershell
+docker compose up --build
+```
+
+Then ask the RAG agent a question:
+
+```powershell
+curl -X POST http://localhost:8000/ask -H "Content-Type: application/json" `
+  -d '{"question": "What is the projected deficit for 2026?"}'
+```
+
+No `.env` and no API key are needed. Compose starts Ollama, pulls the model, and starts the
+product server and the API (`/ask`, `/health`, docs at `/docs`). The first start downloads
+the model (2–5 GB) and builds the vector store; later starts reuse both.
+
+### On a GPU
+
+CPU always works; a GPU makes answers much faster. The app never asks for a GPU: Ollama
+uses one when it can see it.
+
+| Setup | Command | Needs |
+|---|---|---|
+| NVIDIA, in Docker | `docker compose -f compose.yaml -f compose.gpu.yaml up --build` | NVIDIA driver; Docker Desktop's WSL2 backend (Windows) or the NVIDIA Container Toolkit (Linux) |
+| Ollama on the host | `ollama pull qwen2.5:7b`, then `docker compose -f compose.yaml -f compose.host-ollama.yaml up --build` | [Ollama](https://ollama.com) installed; simplest on Windows and macOS (Apple Silicon included) |
+| AMD (Linux) | `docker compose -f compose.yaml -f compose.rocm.yaml up --build` | ROCm drivers; **untested** |
+
+Check where the model is loaded (after asking one question):
+
+```bash
+bash scripts/ollama-device.sh   # e.g. "qwen2.5:7b: 5.4 GB, 100% in VRAM -> GPU"
+```
+
+If a machine has two GPUs and the model lands on the wrong one, set
+`CUDA_VISIBLE_DEVICES=0` for Ollama. CI always runs on CPU; eval results record which
+device they ran on.
+
+## Setup without Docker
 
 Requires Python 3.12 and [Ollama](https://ollama.com) with a tool-calling model.
 
@@ -45,6 +84,8 @@ set `LLM_PROVIDER=gemini` and `GOOGLE_API_KEY`.
 The RAG agent needs the CBO report in `resources/`; see `resources/SOURCES.md`. The first
 run downloads the embedding model (~70 MB) and builds the vector store in `.chroma/`;
 later runs reuse it.
+
+To run the API without Docker: `uvicorn agentlab.api:app --port 8000`.
 
 The product catalog tool needs the Go server running:
 

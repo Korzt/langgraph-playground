@@ -11,11 +11,14 @@ aiohttp-retry==2.9.1
 aiosignal==1.4.0
     # via aiohttp
 annotated-doc==0.0.7
-    # via typer
+    # via
+    #   fastapi
+    #   typer
 annotated-types==0.8.0
     # via pydantic
 anyio==4.16.0
     # via
+    #   fastapi
     #   google-genai
     #   httpx
     #   httpx2
@@ -66,6 +69,8 @@ distro==1.9.0
     #   langsmith
 durationpy==0.12
     # via kubernetes
+fastapi==0.165.0
+    # via -r requirements.in
 fastembed==0.9.1
     # via -r requirements.in
 filelock==4.3.2
@@ -220,6 +225,7 @@ onnxruntime==1.32.0
 opentelemetry-api==1.45.3
     # via
     #   chromadb
+    #   fastapi
     #   opentelemetry-exporter-otlp-proto-grpc
     #   opentelemetry-sdk
     #   opentelemetry-semantic-conventions
@@ -280,6 +286,7 @@ pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementati
 pydantic==2.14.4
     # via
     #   chromadb
+    #   fastapi
     #   google-genai
     #   kubernetes
     #   langchain-core
@@ -359,6 +366,7 @@ sse-starlette==3.7.1
     # via mcp
 starlette==1.10.0
     # via
+    #   fastapi
     #   mcp
     #   sse-starlette
 tenacity==9.1.4
@@ -387,6 +395,7 @@ typing-extensions==4.16.0
     #   aiosignal
     #   anyio
     #   chromadb
+    #   fastapi
     #   google-genai
     #   grpcio
     #   httpx2
@@ -409,6 +418,7 @@ typing-extensions==4.16.0
     #   typing-inspection
 typing-inspection==0.4.5
     # via
+    #   fastapi
     #   mcp
     #   pydantic
     #   pydantic-settings
@@ -424,6 +434,7 @@ uuid-utils==0.20.0
     #   langsmith
 uvicorn==0.55.0
     # via
+    #   -r requirements.in
     #   chromadb
     #   mcp
 uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'

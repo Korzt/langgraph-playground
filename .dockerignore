@@ -5,6 +5,9 @@
 .chroma
 drafts
 .spec
+evals
+tests
+servers
 **/__pycache__
 .pytest_cache
 .ruff_cache

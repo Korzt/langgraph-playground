@@ -60,13 +60,31 @@ def count_tokens(messages) -> int:
     return total
 
 
-def tool_sequence(messages) -> list[str]:
+def tool_calls(messages) -> list[dict]:
     return [
-        call["name"]
+        call
         for message in messages
         if isinstance(message, AIMessage)
         for call in message.tool_calls
     ]
+
+
+def tool_sequence(messages) -> list[str]:
+    return [call["name"] for call in tool_calls(messages)]
+
+
+def describe_calls(messages) -> str:
+    """Every tool call with its arguments, step by step: 'add(a=4, b=8) | divide(...)'.
+    Calls the model made in one step are joined with ' + '."""
+    steps = []
+    for message in messages:
+        if isinstance(message, AIMessage) and message.tool_calls:
+            calls = [
+                f"{c['name']}({', '.join(f'{k}={v}' for k, v in c['args'].items())})"
+                for c in message.tool_calls
+            ]
+            steps.append(" + ".join(calls))
+    return " | ".join(steps)
 
 
 # --- retrieval ------------------------------------------------------------------------------
@@ -144,7 +162,7 @@ def run_react(task: AgentTask, ctx: Context) -> ItemRun:
         "steps": float(state.get("steps", 0)),
     }
     passed = scores["answer_correct"] == 1.0 and scores["trajectory_match"] == 1.0
-    output = f"{answer}\ntools: {tools}"
+    output = f"{answer}\ncalls: {describe_calls(state['messages'])}"
     return ItemRun(scores, passed, latency, count_tokens(state["messages"]), output)
 
 

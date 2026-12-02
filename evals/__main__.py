@@ -69,7 +69,7 @@ def build(args, config) -> tuple[Context, list, Path, dict]:
             "max_steps": config.max_steps,
             "temperature": config.llm_temperature,
         },
-        "device": None,  # filled in once the device probe lands (E7.6a)
+        "device": None,  # set after the run, while the model is still loaded
     }
 
     if args.suite in ("retrieval", "rag"):
@@ -132,6 +132,10 @@ def run(args, config) -> int:
         "subset": args.subset,
     }
     result = run_suite(args.suite, SUITES[args.suite], items, ctx, args.repeats, meta)
+    if ctx.model is not None and config.llm_provider == "ollama":
+        from evals.device import ollama_device
+
+        result["device"] = ollama_device(config.ollama_base_url, config.llm_model)
     failures, notes = gate.check(result, gate.load_thresholds(), gate.load_baseline())
     report = markdown(result, failures if args.check else None, notes)
 

@@ -57,6 +57,36 @@ Source: [spec.md](spec.md). Status 2026-12-02:
   by name + registry digest, step and job timeouts, concurrency group, results artifact,
   job summary, no secrets. Suite-selection script checked for every trigger (a run left
   with no suites fails). actionlint + shellcheck clean. README badges and Evals section.
+- **E6 committed** (`e2e3b32`).
+- **E7 written (uncommitted).** `agentlab.api` (FastAPI: `POST /ask` with answer, cited
+  and retrieved pages, refusal flag; `GET /health`; 502 when the model fails; 422 on bad
+  input; store built at start-up). Citation and refusal parsing moved into
+  `agentlab.rag.agent`, shared by the API and the scorers. Dockerfile: multi-stage, no Rust,
+  non-root, embedding model baked in, HEALTHCHECK. Go server: `DATA_PATH`/`PORT`, `/health`,
+  `-healthcheck` flag; distroless image 15 MB, healthy, non-root (checked).
+  `compose.yaml` (ollama + health check, one-shot `ollama-pull`, products, api; no `.env`
+  needed) and GPU overrides (`compose.gpu.yaml`, `compose.rocm.yaml` marked untested,
+  `compose.host-ollama.yaml` switching the bundled Ollama off via a profile); all four
+  combinations validated with `docker compose config`. `evals/device.py` +
+  `scripts/ollama-device.sh`: VRAM share and GPU name recorded in eval results. CI smoke
+  job (skips until the PDF is committed): asserts a non-empty answer and retrieved pages,
+  not a citation (a 3B model on CPU won't cite reliably; the RAG eval scores citations).
+  README: Docker-first run, GPU section. 197 tests.
+- **First real eval (2026-12-02):** agents suite, full set ×1, `qwen2.5:3b` on CPU in
+  Docker (Ollama 0.40.19): pass rate 0.44, answer correct 0.83, trajectory 0.50, drafter
+  file saved 0.75 but content 0.25; ~5 s per item, ~5.5 min with install. Findings, to
+  report not hide (review note 6):
+  - Calculator: several calls per step with guessed or placeholder intermediate values
+    (`multiply(a=result_of_previous_step, …)`, `add(12, 15)` before 12 was computed), a
+    wrong op (`divide(12, 3)` for "+ 3"), and stopping before the last step.
+  - Drafter: the model writes the document into its chat reply instead of calling
+    `update`, so it saves an empty file. A first guess (parallel `update` + `save` reading
+    stale state) was wrong for these failures, but it is a real hazard: the loop now has
+    `sequential_tools`, on for the drafter, with a regression test.
+  - Open choices, not made: a `save` that refuses an empty document (tool feedback), and
+    prompt changes; both would move eval scores, so they go through the eval (and E5.8).
+- **E7 open:** `docker compose up` answering a real question (needs the PDF); GPU run on
+  the RTX 3060 (§8a.1/§8a.3); smoke job green in CI (needs a push).
 - **E6 open:** E6.3 subset timing on a real runner, E6.5 failing-gate PR, green scheduled
   run: all need a push. CI model `qwen2.5:3b` is a placeholder until E0.3.
 - **E5 blocked:** E5.1 RAG questions (need the CBO PDF); E5.7 labels and E5.8 baseline

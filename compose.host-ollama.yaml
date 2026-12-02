@@ -1,0 +1,18 @@
+# Use Ollama installed on the host (simplest GPU path on Windows and macOS):
+#   ollama pull qwen2.5:7b        # on the host, once
+#   docker compose -f compose.yaml -f compose.host-ollama.yaml up --build
+# The bundled ollama services are switched off (a profile nobody enables) and the API
+# talks to the host.
+services:
+  ollama:
+    profiles: [bundled-ollama]
+  ollama-pull:
+    profiles: [bundled-ollama]
+  api:
+    environment:
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+    extra_hosts:
+      - host.docker.internal:host-gateway # Linux; Docker Desktop has it built in
+    depends_on: !override
+      products:
+        condition: service_healthy
