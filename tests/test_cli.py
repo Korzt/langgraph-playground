@@ -64,15 +64,3 @@ def test_load_config_error_exits(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "nope")
     with pytest.raises(SystemExit, match="Configuration error"):
         cli.load_config()
-
-
-def test_react_main_runs_a_conversation(monkeypatch, scripted, capsys):
-    import agentlab.models
-
-    monkeypatch.setattr(cli, "load_dotenv", lambda: None)
-    monkeypatch.delenv("LLM_PROVIDER", raising=False)
-    model = scripted(AIMessage("Answer: 4"))
-    monkeypatch.setattr(agentlab.models, "get_chat_model", lambda config: model)
-    feed(monkeypatch, "2+2")
-    react.main()
-    assert "Agent: Answer: 4" in capsys.readouterr().out

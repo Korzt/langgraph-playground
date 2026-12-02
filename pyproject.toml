@@ -26,8 +26,11 @@ markers = [
 ]
 
 [tool.coverage.run]
+# CI runs `pytest --cov=.` (python.yml), which overrides `source`; `omit` keeps the tests
+# themselves out of the total either way.
 source = ["agentlab"]
 branch = true
+omit = ["tests/*"]
 
 [tool.coverage.report]
 show_missing = true

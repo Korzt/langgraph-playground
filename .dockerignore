@@ -1,0 +1,13 @@
+.git
+.github
+.venv
+.env
+.chroma
+drafts
+.spec
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.coverage
+coverage.json
+htmlcov

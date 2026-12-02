@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Lint (ruff), tests with a 70% coverage gate, and the image (pushed to GHCR on main
+  # only). No secrets: the tests use a fake model and fake embeddings.
+  python:
+    uses: korzt/github-actions/.github/workflows/python.yml@v1
+    with:
+      install-command: >-
+        pip install -r requirements.txt -r requirements-dev.txt
+        && pip install -e . --no-deps
+      coverage-threshold: 70
+      publish-image: true
+    permissions:
+      contents: read
+      packages: write

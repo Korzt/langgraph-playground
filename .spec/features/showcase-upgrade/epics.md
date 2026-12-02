@@ -14,9 +14,9 @@ Source: [spec.md](spec.md). Status 2026-12-02:
   package, RAG with page citations and refusals).
 - **E1 committed** (`edd1251`).
 - **E2 committed** (`b69ed31`).
-- **E3 done (uncommitted).** 101 tests in `tests/`, all pass with no `GOOGLE_API_KEY` and
-  network blocked (autouse fixture; loopback only). Coverage 90% on `agentlab` (branch),
-  gaps are the RAG/MCP/drafter CLI `main`s. One `integration` test starts the arithmetic
+- **E3 done.** 101 tests in `tests/` (105 after E4), all pass with no `GOOGLE_API_KEY`
+  and network blocked (autouse fixture; loopback only). Coverage 90% on `agentlab`
+  (branch); 97% once E4 added tests for the CLI `main`s. One `integration` test starts the arithmetic
   server over stdio; without it the suite runs in ~3 s. Broken-route check done: sending
   tool calls to END fails 6 loop tests.
 - **E2 code (as written):** Package `src/agentlab/` (config, models, prompts,
@@ -28,8 +28,18 @@ Source: [spec.md](spec.md). Status 2026-12-02:
   retrieval, empty result; no import-time side effects; ruff clean. These become E3 tests.
 - **E2 open:** CBO PDF (cbo.gov blocks scripted downloads; browser download, see
   `resources/SOURCES.md`); the hand checks against Ollama and Gemini (need E0.3).
-- **Next:** E4 (CI): `ci.yml` on `python.yml@v1`. Pushing needs review (nothing is pushed
-  without it).
+- **E3 committed** (`3e83153`).
+- **E4.1–E4.2 done locally (uncommitted).** `ci.yml` calls `python.yml@v1` (install
+  `requirements*.txt` + editable package, 70% gate, `publish-image`). Coverage `omit` for
+  `tests/`, since the template runs `pytest --cov=.`. Reproduced the lint and test jobs in a
+  fresh venv with the template's pins (ruff 0.17.6, pytest-cov 7.1.0): lint clean, 105
+  passed, coverage 97.1%. Found on the way: `--cov=.` silently drops never-imported files
+  (`rag/__main__.py` was missing, 93.7% looked better than the real 90%); fixed by testing
+  every CLI `main()`. `.dockerignore` added for the image job.
+- **E4 open, needs a push (review first):** E4.3 throwaway PRs (lint fail, coverage fail),
+  E4.4 image on `:main` after merge, E4.5 consumers row in `github-actions` (after CI is
+  green on `main`, so the badge works). The deferred gitleaks scan must pass before the
+  first push.
 Offline by default (self-hosted model on Ollama, local embeddings), decided 2026-12-02.
 
 Work on a branch (`showcase-upgrade`). Nothing is pushed, tagged or made public without
@@ -208,7 +218,8 @@ tool calls to `END`) and seeing a test fail.
 **Stories**
 - E4.1 `ci.yml` calling `python.yml@v1` with `publish-image: true` and an
   `install-command` that installs `requirements-dev.txt` and the package.
-- E4.2 Ruff and coverage config in `pyproject.toml`; fix what ruff reports.
+- E4.2 Ruff and coverage config in `pyproject.toml`; fix what ruff reports. Coverage
+  needs `omit = ["tests/*"]`: the template runs `pytest --cov=.`.
 - E4.3 Throwaway PRs: one lint failure, one coverage drop; link both runs in the PR
   description and later the README.
 - E4.4 After merge: image at `:main` and `:sha-<7>` on GHCR.
