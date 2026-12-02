@@ -1,5 +1,8 @@
 # langgraph-playground
 
+[![CI](https://github.com/Korzt/langgraph-playground/actions/workflows/ci.yml/badge.svg)](https://github.com/Korzt/langgraph-playground/actions/workflows/ci.yml)
+[![Eval](https://github.com/Korzt/langgraph-playground/actions/workflows/eval.yml/badge.svg)](https://github.com/Korzt/langgraph-playground/actions/workflows/eval.yml)
+
 LangGraph agents and RAG running on a local open-source model (Ollama), with local
 embeddings. No API key needed; Gemini is optional.
 
@@ -49,6 +52,20 @@ The product catalog tool needs the Go server running:
 cd servers\go-json-server
 go run .
 ```
+
+## Evals
+
+`evals/` scores the agents with deterministic scorers, running each item several times:
+
+```powershell
+python -m evals run --suite retrieval            # hit@k, MRR; no chat model needed
+python -m evals run --suite agents --repeats 3   # calculator answers and tool paths, drafter files
+python -m evals run --suite rag --check          # facts, page citations, refusals; exit 1 on the gate
+```
+
+Results go to `evals/results/runs/` (JSON and markdown). CI runs the retrieval suite on every
+PR (`ci.yml`) and the agent and RAG suites against a small model on Ollama (`eval.yml`): a
+`pr`-tagged subset on PRs, the full set weekly.
 
 ## Credits
 

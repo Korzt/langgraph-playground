@@ -49,6 +49,16 @@ Source: [spec.md](spec.md). Status 2026-12-02:
   markdown, `$GITHUB_STEP_SUMMARY`, `--update-baseline` refuses subsets). Agent tasks: 12
   calculator (alternative valid tool paths allowed) and 4 drafter, 5 tagged `pr`. 74 new
   tests (179 total, 97%); every scorer has a pass and a fail case.
+- **E5 committed** (`4283a36`).
+- **E6 workflows written (uncommitted).** `ci.yml`: `eval-data` + `retrieval-eval` (skips
+  with a notice until the question set exists; fastembed model and `.chroma` cached).
+  `eval.yml`: dispatch (suites, subset, repeats), weekly schedule, PRs touching
+  `prompts/`, `evals/`, `src/agentlab/`; Ollama 0.40.19 via install script, model cached
+  by name + registry digest, step and job timeouts, concurrency group, results artifact,
+  job summary, no secrets. Suite-selection script checked for every trigger (a run left
+  with no suites fails). actionlint + shellcheck clean. README badges and Evals section.
+- **E6 open:** E6.3 subset timing on a real runner, E6.5 failing-gate PR, green scheduled
+  run: all need a push. CI model `qwen2.5:3b` is a placeholder until E0.3.
 - **E5 blocked:** E5.1 RAG questions (need the CBO PDF); E5.7 labels and E5.8 baseline
   runs and thresholds (need Ollama and E0.3 models).
 - **E4 open, needs a push (review first):** E4.3 throwaway PRs (lint fail, coverage fail),
