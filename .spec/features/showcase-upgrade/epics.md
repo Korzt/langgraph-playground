@@ -105,6 +105,29 @@ Source: [spec.md](spec.md). Status 2026-12-02:
     eval harness that gates them in CI."
   - Topics: `langgraph`, `langchain`, `rag`, `llm-evaluation`, `ai-agents`, `mcp`,
     `ollama`, `fastapi`, `chromadb`, `docker-compose`, `github-actions`, `python`.
+- **GPU check and model comparison (2026-12-02, input to E0.3).** Docker Desktop (WSL2)
+  sees the RTX 3060 (driver 617.42): `docker run --gpus all` with Ollama 0.40.19;
+  `ollama-device.sh` shows both models 100% in VRAM (7B 4.8 GB, 3B 2.2 GB). The script
+  needed a fix: on Windows `python3` is the Store stub, so it now uses the first Python
+  that runs. Not yet run: the full `compose.gpu.yaml` stack (the API needs the PDF).
+  Agents suite, full set ×3, GPU, temperature 0, prompts v1, commit `98fa5e8`:
+
+  | Model | Pass rate | Answer | Trajectory | File saved | Content | Latency/item | Spread |
+  |---|---|---|---|---|---|---|---|
+  | `qwen2.5:3b` | 0.52 | 0.72 | 0.61 | 0.75 | 0.25 | 2.0 s | answer 0.67–0.83; 1 flaky item |
+  | `qwen2.5:7b` | 0.88 | 0.92 | 0.92 | 1.00 | 0.88 | 1.2 s | none: identical runs |
+
+  - 7B fails every run on `react-compound-growth` (computes 1.05³, stops before × 1000)
+    and `drafter-load-and-append` (loads, then saves without the new line). Real model
+    errors; the tasks are right.
+  - 3B drafter failures as on CPU: saves an empty document. The 3B varies between runs
+    even at temperature 0; the 7B doesn't. N=3 stays (the CI model is the 3B).
+  - The 3B scored 0.44 on CPU ×1 and 0.52 on GPU ×3: CPU and GPU outputs differ, so the
+    CI baseline must come from the CI setup (CPU, Ollama 0.40.19, `qwen2.5:3b`), e.g. the
+    `eval.yml` run's artifact or the CPU container, not from the GPU.
+  - Suggested for E0.3 (needs the user's call): `qwen2.5:7b` as the local default (clear
+    gap, fits 12 GB with room), `qwen2.5:3b` for CI (CPU runner). Judge: a larger model
+    than 7B, e.g. `qwen2.5:14b` (~9 GB, fits).
 - **E7 open:** `docker compose up` answering a real question (needs the PDF); GPU run on
   the RTX 3060 (§8a.1/§8a.3); smoke job green in CI (needs a push).
 - **E6 open:** E6.3 subset timing on a real runner, E6.5 failing-gate PR, green scheduled

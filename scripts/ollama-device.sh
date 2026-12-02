@@ -7,7 +7,14 @@ set -euo pipefail
 url="${1:-${OLLAMA_BASE_URL:-http://localhost:11434}}"
 json=$(curl -fsS "$url/api/ps") || { echo "Can't reach Ollama at $url" >&2; exit 1; }
 
-python3 - "$json" <<'EOF'
+# The first Python that runs: on Windows, `python3` may be the Microsoft Store stub.
+py=""
+for candidate in python3 python; do
+  if "$candidate" -c "" >/dev/null 2>&1; then py=$candidate; break; fi
+done
+[ -n "$py" ] || { echo "Needs Python 3 on PATH to read Ollama's reply" >&2; exit 1; }
+
+"$py" - "$json" <<'EOF'
 import json, sys
 
 models = json.loads(sys.argv[1]).get("models", [])
