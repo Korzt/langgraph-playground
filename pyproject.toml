@@ -21,3 +21,14 @@ target-version = "py312"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "integration: starts real subprocesses (MCP servers over stdio); skip with -m 'not integration'",
+]
+
+[tool.coverage.run]
+source = ["agentlab"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

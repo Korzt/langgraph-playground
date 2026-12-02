@@ -13,7 +13,13 @@ Source: [spec.md](spec.md). Status 2026-12-02:
 - **Spec §3 and E2 revised** for the agent rewrite (shared tool loop, servers in the
   package, RAG with page citations and refusals).
 - **E1 committed** (`edd1251`).
-- **E2 code written (uncommitted).** Package `src/agentlab/` (config, models, prompts,
+- **E2 committed** (`b69ed31`).
+- **E3 done (uncommitted).** 101 tests in `tests/`, all pass with no `GOOGLE_API_KEY` and
+  network blocked (autouse fixture; loopback only). Coverage 90% on `agentlab` (branch),
+  gaps are the RAG/MCP/drafter CLI `main`s. One `integration` test starts the arithmetic
+  server over stdio; without it the suite runs in ~3 s. Broken-route check done: sending
+  tool calls to END fails 6 loop tests.
+- **E2 code (as written):** Package `src/agentlab/` (config, models, prompts,
   shared loop, calculator, MCP agent + servers, drafter, RAG), `prompts/` v1,
   `.env.example` final, `agents/` and `mcp-servers/` deleted, interim README. Checked by
   scripted runs with a fake model and real fastembed: loop routing, tool error, unknown
@@ -22,7 +28,8 @@ Source: [spec.md](spec.md). Status 2026-12-02:
   retrieval, empty result; no import-time side effects; ruff clean. These become E3 tests.
 - **E2 open:** CBO PDF (cbo.gov blocks scripted downloads; browser download, see
   `resources/SOURCES.md`); the hand checks against Ollama and Gemini (need E0.3).
-- **Next:** E3 (tests) can start now.
+- **Next:** E4 (CI): `ci.yml` on `python.yml@v1`. Pushing needs review (nothing is pushed
+  without it).
 Offline by default (self-hosted model on Ollama, local embeddings), decided 2026-12-02.
 
 Work on a branch (`showcase-upgrade`). Nothing is pushed, tagged or made public without
@@ -188,8 +195,8 @@ itself.
   the plan to raise it (F6).
 
 **Acceptance**
-- [ ] `pytest` passes with no `GOOGLE_API_KEY` set and no network
-- [ ] Coverage ≥ 70% (or the recorded fallback)
+- [x] `pytest` passes with no `GOOGLE_API_KEY` set and no network
+- [x] Coverage ≥ 70% (or the recorded fallback): 90%
 
 **Tests**: this epic is the tests. Check the fake model once by breaking a route (e.g. send
 tool calls to `END`) and seeing a test fail.
