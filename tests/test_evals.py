@@ -146,8 +146,43 @@ def test_rag_suite_judge_is_report_only(scripted):
     ctx.judge = scripted(AIMessage("Supported.\nVERDICT: faithful"))
     ctx.judge_prompt = "judge"
     run = suites.run_rag(ANSWERABLE, ctx)
+    assert "faithfulness" not in run.scores  # judged after all the answers
+    assert run.judge_input == (ANSWERABLE.question, "", "$1.9 trillion [p. 4].")
+    suites.judge_runs([run], ctx)
     assert run.scores["faithfulness"] == 1.0
     assert not run.passed  # a faithful verdict doesn't rescue an ungrounded citation
+
+
+def test_judge_runs_after_every_answer():
+    """All the answers first, then all the verdicts: the judge model loads once."""
+    events = []
+
+    def suite(item, ctx):
+        events.append(f"answer {item.id}")
+        return suites.ItemRun({}, True, judge_input=(item.question, "context", "answer"))
+
+    class Judge(ScriptedChatModel):
+        def _generate(self, messages, *args, **kwargs):
+            events.append("judge")
+            return super()._generate(messages, *args, **kwargs)
+
+    verdicts = [AIMessage("VERDICT: unfaithful")] * 6
+    ctx = suites.Context(judge=Judge(responses=verdicts), judge_prompt="judge")
+    result = runner.run_suite("rag", suite, ITEMS, ctx, 2, META)
+    answers = [f"answer {i}" for i in ("a", "a", "b", "b", "c", "c")]
+    assert events == answers + ["judge"] * 6
+    assert result["metrics"]["faithfulness"] == 0.0
+
+
+def test_judge_failure_leaves_the_run_unscored(caplog):
+    class Broken(ScriptedChatModel):
+        def _generate(self, *args, **kwargs):
+            raise RuntimeError("judge down")
+
+    run = suites.ItemRun({"facts_present": 1.0}, True, judge_input=("q", "c", "a"))
+    suites.judge_runs([run], suites.Context(judge=Broken(responses=[]), judge_prompt="judge"))
+    assert run.scores == {"facts_present": 1.0} and run.passed
+    assert "judge down" in caplog.text
 
 
 def react_task(**overrides):

@@ -138,6 +138,12 @@ Source: [spec.md](spec.md). Status 2026-12-02:
   and needs an Ollama to point at (and the PDF committed, or it fails at start-up). README,
   decision record (now "Where it runs: locally, not in CI", plus the rejected alternative)
   and `thresholds.toml` updated. E6 is replaced by local runs; E7.6 smoke job dropped.
+- **Judge in a second pass (2026-12-02).** The 7B (4.8 GB) and a 14B judge (~9–10 GB,
+  estimated) don't fit in the 3060's 12 GB together; judging inline swapped them per item.
+  `run_rag` now stores the judge input and `runner.run_suite` judges every run after all
+  the answers (`suites.judge_runs`), so the judge loads once. A judge error logs a warning
+  and leaves that answer unscored. Tests: order (all answers, then all verdicts), failure.
+  Not yet checked on real models (the RAG suite needs the PDF).
 - **E7 open:** `docker compose up` answering a real question (needs the PDF); the full
   `compose.gpu.yaml` stack on the RTX 3060.
 - **E5 blocked:** E5.1 RAG questions (need the CBO PDF); E5.7 labels and E5.8 baseline

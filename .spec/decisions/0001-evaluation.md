@@ -87,7 +87,9 @@ compared as if equal.
 ### When the judge is trusted
 
 The faithfulness judge uses `prompts/judge-faithfulness.md` and a larger model than the one
-being judged (the runner refuses the same model). It stays **report only** until
+being judged (the runner refuses the same model). It runs in a second pass, after all the
+answers, so the two models aren't swapped in and out of VRAM per item: a 7B model and a
+14B judge don't fit in 12 GB together. It stays **report only** until
 `python -m evals judge-check` on 10 hand-labelled answers shows at least 9 of 10 in
 agreement and Cohen's kappa of at least 0.6. Below that, a judge score is a lead to read
 the answer, not a verdict. A judge that gives no verdict counts as no score, not a pass.

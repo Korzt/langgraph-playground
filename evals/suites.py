@@ -9,6 +9,7 @@ Each run returns an `ItemRun`: per-metric scores, whether it passed, latency and
 
 from __future__ import annotations
 
+import logging
 import tempfile
 import time
 from collections.abc import Callable
@@ -28,6 +29,8 @@ from evals.judge import judge_faithfulness
 
 Search = Callable[[str], list[Document]]
 
+log = logging.getLogger(__name__)
+
 
 @dataclass
 class ItemRun:
@@ -37,6 +40,7 @@ class ItemRun:
     tokens: int = 0
     output: str = ""
     error: str | None = None
+    judge_input: tuple[str, str, str] | None = None  # question, context, answer
 
 
 @dataclass
@@ -137,13 +141,31 @@ def run_rag(item: RagItem, ctx: Context) -> ItemRun:
         scores = {"refusal_correct": refusal}
         passed = refusal == 1.0
 
+    run = ItemRun(scores, passed, latency, count_tokens(state["messages"]), answer)
     if ctx.judge is not None and item.answerable:
         context = "\n\n".join(doc.page_content for doc in retrieved)
-        verdict = judge_faithfulness(ctx.judge, ctx.judge_prompt, item.question, context, answer)
-        if verdict is not None:
-            scores["faithfulness"] = verdict  # report-only: never part of `passed`
+        run.judge_input = (item.question, context, answer)  # judged later: `judge_runs`
+    return run
 
-    return ItemRun(scores, passed, latency, count_tokens(state["messages"]), answer)
+
+def judge_runs(runs: list[ItemRun], ctx: Context) -> None:
+    """Add the judge's faithfulness verdict to every run that asked for one.
+
+    Runs after all the answers, so the judge model loads once instead of swapping with the
+    model being judged on every item (the two don't fit in 12 GB of VRAM together).
+    Report-only: never part of `passed`. No verdict, or a judge error, leaves the run
+    unscored.
+    """
+    for run in runs:
+        if run.judge_input is None:
+            continue
+        try:
+            verdict = judge_faithfulness(ctx.judge, ctx.judge_prompt, *run.judge_input)
+        except Exception as error:  # noqa: BLE001 - only costs a report-only score
+            log.warning("Judge failed, answer left unscored: %s", error)
+            continue
+        if verdict is not None:
+            run.scores["faithfulness"] = verdict
 
 
 # --- agents ---------------------------------------------------------------------------------

@@ -9,7 +9,7 @@ import traceback
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from evals.suites import REPORT_ONLY, Context, ItemRun
+from evals.suites import REPORT_ONLY, Context, ItemRun, judge_runs
 
 
 def git_sha() -> str:
@@ -56,6 +56,8 @@ def run_suite(
     if repeats < 1:
         raise ValueError("repeats must be at least 1")
     runs = {item.id: [safe_run(run_item, item, ctx) for _ in range(repeats)] for item in items}
+    if ctx.judge is not None:
+        judge_runs([run for item_runs in runs.values() for run in item_runs], ctx)
     item_results = [summarise_item(item, runs[item.id]) for item in items]
 
     metric_names = sorted({m for result in item_results for m in result["scores"]})
