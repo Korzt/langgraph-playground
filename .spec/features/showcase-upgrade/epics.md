@@ -58,7 +58,7 @@ Source: [spec.md](spec.md). Status 2026-12-02:
   job summary, no secrets. Suite-selection script checked for every trigger (a run left
   with no suites fails). actionlint + shellcheck clean. README badges and Evals section.
 - **E6 committed** (`e2e3b32`).
-- **E7 written (uncommitted).** `agentlab.api` (FastAPI: `POST /ask` with answer, cited
+- **E7 written.** `agentlab.api` (FastAPI: `POST /ask` with answer, cited
   and retrieved pages, refusal flag; `GET /health`; 502 when the model fails; 422 on bad
   input; store built at start-up). Citation and refusal parsing moved into
   `agentlab.rag.agent`, shared by the API and the scorers. Dockerfile: multi-stage, no Rust,
@@ -85,6 +85,26 @@ Source: [spec.md](spec.md). Status 2026-12-02:
     `sequential_tools`, on for the drafter, with a regression test.
   - Open choices, not made: a `save` that refuses an empty document (tool feedback), and
     prompt changes; both would move eval scores, so they go through the eval (and E5.8).
+- **E7 committed** (`c205c7b`), with the first-eval fixes (`describe_calls`, `sequential_tools`).
+- **E8 drafted (uncommitted).** README rewritten for the flagship tier: pitch, badges,
+  "What it shows" naming the yardstick capabilities with links, stack line, two Mermaid
+  diagrams (agent loop, eval loop), Results (generated table + a paragraph on the first
+  run's failures), how to run (Compose first, GPU, without Docker, evals), What I'd do
+  next (5), credits saying what's new. `evals/table.py` (`python -m evals.table [--check]`,
+  stdlib only, keeps CRLF/LF) renders the table from `baseline.json` between markers;
+  `tests/test_table.py` checks the real README, so the CI test job fails on drift (no
+  separate job). Decision record `.spec/decisions/0001-evaluation.md` (datasets, scorers,
+  why deterministic first, N runs, gate, judge trust bar: ≥9/10 agreement and kappa ≥0.6;
+  thresholds section filled at E5.8). 210 tests.
+- **E8 open:** F1 visual (screenshot of a cited `/ask` answer: needs the PDF and a real
+  model); the results table shows "no baseline" until E5.8, and §7.4 wants the larger
+  model's row too (run locally; the generator reads only `baseline.json`, so that row
+  needs a second source or a hand-kept line); E8.8 metadata below, **apply after
+  review**:
+  - Description: "LangGraph agents and a RAG service on a local open-source model, with an
+    eval harness that gates them in CI."
+  - Topics: `langgraph`, `langchain`, `rag`, `llm-evaluation`, `ai-agents`, `mcp`,
+    `ollama`, `fastapi`, `chromadb`, `docker-compose`, `github-actions`, `python`.
 - **E7 open:** `docker compose up` answering a real question (needs the PDF); GPU run on
   the RTX 3060 (§8a.1/§8a.3); smoke job green in CI (needs a push).
 - **E6 open:** E6.3 subset timing on a real runner, E6.5 failing-gate PR, green scheduled
