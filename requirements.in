@@ -1,5 +1,7 @@
 # Runtime dependencies. Edit this file, then compile the pinned requirements.txt:
-#   pip-compile requirements.in
+#   uv pip compile --universal --python-version 3.12 requirements.in -o requirements.txt
+# --universal adds platform markers, so the same file installs on Linux (CI, Docker) and
+# Windows. pip-compile pins only for the OS it runs on, which broke one or the other.
 
 # Agents
 langgraph

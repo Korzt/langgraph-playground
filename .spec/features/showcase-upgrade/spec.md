@@ -81,9 +81,12 @@ but a flagship has to make clear what's the author's own work. See Open question
 2. `.env.example` listing every variable read (§3.4), with defaults and no values for keys.
 3. Fix `requirements.txt`: drop `typing`, `ipython`, `langchain_openai`; replace `dotenv`
    with `python-dotenv`; add `mcp`, `httpx`, `langchain_ollama`, `fastembed`, and the test
-   tools. `langchain_google_genai` stays for the optional provider. Pin with `pip-tools`
+   tools. `langchain_google_genai` stays for the optional provider. Pin
    (`requirements.in` → `requirements.txt`), since the template installs
-   `requirements.txt`.
+   `requirements.txt`. **Changed 2026-12-02: `uv pip compile --universal`, not
+   pip-tools.** pip-compile pins only for the OS it runs on: compiled on Windows it pinned
+   `pywin32` (Linux CI and Docker can't install it); compiled on Linux it pinned `uvloop`
+   (Windows can't). `--universal` writes platform markers, so one file works on both.
 4. Python 3.12 everywhere (the template default), replacing 3.11 in the README and
    Dockerfile.
 
