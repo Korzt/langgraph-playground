@@ -43,11 +43,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+# The judge must be a different (larger) model than the one it grades. On Ollama the
+# default is the next size up, which fits in 12 GB of VRAM next to the default model.
+DEFAULT_JUDGE = {"ollama": "qwen2.5:7b"}
+
+
 def judge_model(config):
     """The judge runs on JUDGE_MODEL, which must differ from the model being judged."""
     from agentlab.models import get_chat_model
 
-    name = os.environ.get("JUDGE_MODEL", "").strip()
+    name = os.environ.get("JUDGE_MODEL", "").strip() or DEFAULT_JUDGE.get(config.llm_provider, "")
     if not name:
         raise SystemExit("--judge needs JUDGE_MODEL (a larger model than LLM_MODEL)")
     if name == config.llm_model:

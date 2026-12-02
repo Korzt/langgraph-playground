@@ -522,10 +522,13 @@ def test_cli_retrieval_needs_no_chat_model(cli_env, tmp_path, monkeypatch, fake_
 
 
 def test_cli_judge_needs_a_different_model(cli_env, monkeypatch):
+    from dataclasses import replace
+
     from agentlab.config import Config
 
+    assert cli.judge_model(Config())[0] == "qwen2.5:7b"  # Ollama default: the next size up
     with pytest.raises(SystemExit, match="JUDGE_MODEL"):
-        cli.judge_model(Config())
+        cli.judge_model(replace(Config(), llm_provider="gemini"))  # no default judge
     monkeypatch.setenv("JUDGE_MODEL", Config().llm_model)
     with pytest.raises(SystemExit, match="must differ"):
         cli.judge_model(Config())

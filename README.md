@@ -81,6 +81,9 @@ early. The drafter saved a file in 3 of 4 tasks but the right content in only 1:
 the document into its chat reply instead of calling `update`, then saves an empty document.
 These are findings to fix through the eval, not by editing the tests.
 
+The default model is the small `qwen2.5:3b` (a 1.9 GB download, fine on CPU). On the same
+tasks `qwen2.5:7b` passed 88% (three runs each, GPU); set `LLM_MODEL=qwen2.5:7b` to use it.
+
 ## How to run
 
 ### With Docker
@@ -109,13 +112,13 @@ uses one when it can see it.
 | Setup | Command | Needs |
 |---|---|---|
 | NVIDIA, in Docker | `docker compose -f compose.yaml -f compose.gpu.yaml up --build` | NVIDIA driver; Docker Desktop's WSL2 backend (Windows) or the NVIDIA Container Toolkit (Linux) |
-| Ollama on the host | `ollama pull qwen2.5:7b`, then `docker compose -f compose.yaml -f compose.host-ollama.yaml up --build` | [Ollama](https://ollama.com) installed; simplest on Windows and macOS (Apple Silicon included) |
+| Ollama on the host | `ollama pull qwen2.5:3b`, then `docker compose -f compose.yaml -f compose.host-ollama.yaml up --build` | [Ollama](https://ollama.com) installed; simplest on Windows and macOS (Apple Silicon included) |
 | AMD (Linux) | `docker compose -f compose.yaml -f compose.rocm.yaml up --build` | ROCm drivers; **untested** |
 
 Check where the model is loaded (after asking one question):
 
 ```bash
-bash scripts/ollama-device.sh   # e.g. "qwen2.5:7b: 5.4 GB, 100% in VRAM -> GPU"
+bash scripts/ollama-device.sh   # e.g. "qwen2.5:3b: 2.2 GB, 100% in VRAM -> GPU"
 ```
 
 If a machine has two GPUs and the model lands on the wrong one, set
@@ -130,7 +133,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt -r requirements-dev.txt
 pip install -e . --no-deps
-ollama pull qwen2.5:7b
+ollama pull qwen2.5:3b
 ```
 
 | Agent | Run | What it does |
@@ -156,7 +159,7 @@ Tests need no model, key or network: `pytest`.
 python -m evals run --suite retrieval            # hit@k, MRR; no chat model needed
 python -m evals run --suite agents --repeats 3   # calculator answers and tool paths, drafter files
 python -m evals run --suite rag --check          # facts, page citations, refusals; exit 1 on the gate
-python -m evals run --suite rag --judge          # adds faithfulness (JUDGE_MODEL, report only)
+python -m evals run --suite rag --judge          # adds faithfulness (qwen2.5:7b judge, report only)
 python -m evals.table                            # refresh the results table above
 ```
 

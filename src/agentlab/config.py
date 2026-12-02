@@ -13,9 +13,9 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-# Model defaults are placeholders until E0.3 picks them (see the spec).
+# Small by default (a 1.9 GB download, runs on CPU); set LLM_MODEL for a larger one.
 DEFAULT_MODELS = {
-    "ollama": "qwen2.5:7b",
+    "ollama": "qwen2.5:3b",
     "gemini": "gemini-2.5-flash",
 }
 DEFAULT_EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"

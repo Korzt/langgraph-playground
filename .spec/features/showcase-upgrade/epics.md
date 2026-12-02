@@ -144,6 +144,11 @@ Source: [spec.md](spec.md). Status 2026-12-02:
   the answers (`suites.judge_runs`), so the judge loads once. A judge error logs a warning
   and leaves that answer unscored. Tests: order (all answers, then all verdicts), failure.
   Not yet checked on real models (the RAG suite needs the PDF).
+- **E0.3 decided (user, 2026-12-02): `qwen2.5:3b` default, `qwen2.5:7b` judge.** Small on
+  purpose: no more large downloads, the project is for learning, tuning to a model comes
+  later. Both were already pulled; together they fit in VRAM (7.5 GB). The judge defaults
+  to `qwen2.5:7b` on Ollama (`JUDGE_MODEL` overrides). Compose, `.env.example`, README and
+  config updated. The README notes the 7B's 0.88 for anyone who wants better answers.
 - **E7 open:** `docker compose up` answering a real question (needs the PDF); the full
   `compose.gpu.yaml` stack on the RTX 3060.
 - **E5 blocked:** E5.1 RAG questions (need the CBO PDF); E5.7 labels and E5.8 baseline

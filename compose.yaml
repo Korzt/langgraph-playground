@@ -6,7 +6,7 @@
 
 name: agentlab
 
-x-model: &model ${LLM_MODEL:-qwen2.5:7b}  # placeholder default until E0.3
+x-model: &model ${LLM_MODEL:-qwen2.5:3b}  # small default; set LLM_MODEL for more
 
 services:
   ollama:

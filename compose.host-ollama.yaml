@@ -1,5 +1,5 @@
 # Use Ollama installed on the host (simplest GPU path on Windows and macOS):
-#   ollama pull qwen2.5:7b        # on the host, once
+#   ollama pull qwen2.5:3b        # on the host, once
 #   docker compose -f compose.yaml -f compose.host-ollama.yaml up --build
 # The bundled ollama services are switched off (a profile nobody enables) and the API
 # talks to the host.
