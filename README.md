@@ -1,128 +1,61 @@
 # langgraph-playground
 
-A minimal LangGraph + LangChain playground for exploring tool-enabled agents, RAG, and MCP server integrations using Google Gemini and custom Python tools.
+LangGraph agents and RAG running on a local open-source model (Ollama), with local
+embeddings. No API key needed; Gemini is optional.
 
-## Repository Overview
+> Work in progress on branch `showcase-upgrade`: tests, CI, an evaluation harness and a
+> Compose setup are coming (see `.spec/features/showcase-upgrade/`).
 
-This repository demonstrates several AI agent patterns built with:
+## What's here
 
-- `langgraph` for agent orchestration and state graphs
-- `langchain` and `langchain_google_genai` for LLM calls
-- `langchain_community` document loaders and tools
-- `langchain_chroma` for vector store retrieval
-- `langchain_mcp_adapters` for multi-server MCP tool integration
+All four agents share one tool-calling loop (`src/agentlab/loop.py`) with a step limit and
+tool errors returned to the model instead of crashing the run.
 
-## Project Structure
+| Agent | Run | What it does |
+|---|---|---|
+| Calculator | `python -m agentlab.react` | Arithmetic through tool calls |
+| MCP agent | `python -m agentlab.mcp_agent` | Tools from MCP servers over stdio: arithmetic, product catalog, US weather |
+| Drafter | `python -m agentlab.drafter` | Edits a document with you; saves to `drafts/` |
+| RAG | `python -m agentlab.rag` | Answers questions about a CBO report, citing pages |
 
-- `agents/`
-  - `Drafter.py` — document editing assistant with save/load/list tools
-  - `ReAct.py` — simple math tool agent using LangGraph tools
-  - `ReAct_MCP.py` — agent that loads tools from external MCP servers
-  - `RAG_Agent.py` — retrieval-augmented agent using a PDF vector store
-- `mcp-servers/`
-  - `math-server.py` — example tool server for arithmetic
-  - `weather-server.py` — example weather tool server
-  - `go-json-server.py` — example product catalog server
-- `resources/` — local storage for documents, PDFs, and saved output
-- `servers/` — sample Go JSON server and supporting utilities
-- `requirements.txt` — Python dependencies
-- `Dockerfile` — container image build definition
-- `.env` — environment variables (not checked in with secrets)
-
-## Prerequisites
-
-- Python 3.12
-- `pip`
-- A Google API key set as `GOOGLE_API_KEY` in `.env`
-- Optional: Docker if you want to build the container
+- `src/agentlab/`: the package (`config.py`, `models.py`, `prompts.py`, agents)
+- `src/agentlab/servers/`: the MCP servers (`python -m agentlab.servers.<name>`)
+- `prompts/`: one versioned prompt per agent
+- `servers/go-json-server/`: Go HTTP server behind the product catalog tool
+- `resources/`: the RAG document (see `resources/SOURCES.md`)
 
 ## Setup
 
-1. Create and activate a Python virtual environment:
+Requires Python 3.12 and [Ollama](https://ollama.com) with a tool-calling model.
 
 ```powershell
-python -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt -r requirements-dev.txt
+pip install -e . --no-deps
+ollama pull qwen2.5:7b
 ```
 
-2. Install dependencies:
+Settings are optional; copy `.env.example` to `.env` to change any. To use Gemini instead,
+set `LLM_PROVIDER=gemini` and `GOOGLE_API_KEY`.
+
+The RAG agent needs the CBO report in `resources/`; see `resources/SOURCES.md`. The first
+run downloads the embedding model (~70 MB) and builds the vector store in `.chroma/`;
+later runs reuse it.
+
+The product catalog tool needs the Go server running:
 
 ```powershell
-pip install --upgrade pip
-pip install -r requirements.txt
+cd servers\go-json-server
+go run .
 ```
 
-3. Copy `.env` and set your Google API key:
+## Credits
 
-```powershell
-copy .env.example .env
-# then edit .env and set GOOGLE_API_KEY=
-```
-
-> If there is no `.env.example`, create `.env` with:
->
-> `GOOGLE_API_KEY=your_api_key_here`
-
-## Running the Agents
-
-### 1. Drafter Agent
-
-A writing assistant that can update, save, load, and list files under `resources/`.
-
-```powershell
-python agents\Drafter.py
-```
-
-### 2. ReAct Example Agent
-
-A small tool-enabled agent that supports arithmetic operations.
-
-```powershell
-python agents\ReAct.py
-```
-
-### 3. ReAct MCP Agent
-
-Uses the MCP client to load external tool servers and execute tool-enabled prompts.
-
-```powershell
-python agents\ReAct_MCP.py
-```
-
-### 4. RAG Agent
-
-Loads a local PDF from `resources/` and builds a Chroma vector store for retrieval-augmented generation.
-
-```powershell
-python agents\RAG_Agent.py
-```
-
-## MCP Servers
-
-The repo includes example MCP tool servers in `mcp-servers/`.
-
-- `math-server.py` — simple math operations
-- `weather-server.py` — weather lookup stub
-- `go-json-server.py` — product catalog service
-
-These are launched automatically by `agents/ReAct_MCP.py`.
-
-## Docker
-
-Build the container image from the repository root:
-
-```powershell
-docker build -t 25ai-langgraph-playground .
-```
-
-The current `Dockerfile` installs Python 3.12, Rust toolchain dependencies, and the required Python packages.
-
-## Notes
-
-- The repository is intended as a playground for learning how to wire together LangGraph agents, tools, RAG workflows, and MCP adapters.
-- `resources/` is the place to store local PDFs, documents, or other artifacts used by the agents.
-- The current sample code uses Gemini models via `ChatGoogleGenerativeAI`.
+The agents' roles (calculator, document drafter, RAG over a PDF, MCP client) follow a
+public LangGraph course; the code here is a rewrite. The weather MCP server is adapted
+from the [MCP quickstart](https://modelcontextprotocol.io/quickstart/server).
 
 ## License
 
-This project is licensed under the terms in `LICENSE`.
+MIT; see `LICENSE`. The RAG document is a US government work (public domain).

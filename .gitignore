@@ -9,8 +9,9 @@ dist/
 # Local config (copy .env.example)
 .env
 
-# Vector store
+# Vector store and drafter output
 .chroma/
+drafts/
 
 # Tests and tooling
 .pytest_cache/

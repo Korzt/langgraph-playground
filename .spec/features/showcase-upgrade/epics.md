@@ -12,8 +12,17 @@ Source: [spec.md](spec.md). Status 2026-12-02:
 - **Blocked:** E0.3 needs Ollama, which isn't installed on this machine.
 - **Spec §3 and E2 revised** for the agent rewrite (shared tool loop, servers in the
   package, RAG with page citations and refusals).
-- **Next:** E2. E2.1–E2.7 can be written and tested offline now; model defaults stay
-  placeholders until E0.3, and the hand checks need Ollama.
+- **E1 committed** (`edd1251`).
+- **E2 code written (uncommitted).** Package `src/agentlab/` (config, models, prompts,
+  shared loop, calculator, MCP agent + servers, drafter, RAG), `prompts/` v1,
+  `.env.example` final, `agents/` and `mcp-servers/` deleted, interim README. Checked by
+  scripted runs with a fake model and real fastembed: loop routing, tool error, unknown
+  tool, bad arguments, step limit; MCP arithmetic over stdio; drafter state, path
+  rejection, end on save; ingest, store reuse, rebuild on chunk change, page-tagged
+  retrieval, empty result; no import-time side effects; ruff clean. These become E3 tests.
+- **E2 open:** CBO PDF (cbo.gov blocks scripted downloads; browser download, see
+  `resources/SOURCES.md`); the hand checks against Ollama and Gemini (need E0.3).
+- **Next:** E3 (tests) can start now.
 Offline by default (self-hosted model on Ollama, local embeddings), decided 2026-12-02.
 
 Work on a branch (`showcase-upgrade`). Nothing is pushed, tagged or made public without
@@ -150,11 +159,12 @@ Since the agents are rewritten, there's no before/after comparison to make; each
 checked by hand against the local model instead.
 
 **Acceptance**
-- [ ] Importing any module does no I/O, no model calls and no `input()`
+- [x] Importing any module does no I/O, no model calls and no `input()`
 - [ ] Each CLI works against the local model, and against Gemini with
       `LLM_PROVIDER=gemini` (checked by hand, noted in the PR)
-- [ ] With Ollama stopped and no key set, the RAG retriever still ingests and retrieves
-- [ ] RAG ingest runs once; a second start reuses the store
+- [x] With Ollama stopped and no key set, the RAG retriever still ingests and retrieves
+      (checked on a generated 2-page PDF; recheck on the CBO report)
+- [x] RAG ingest runs once; a second start reuses the store
 - [ ] RAG answers cite pages; an off-topic question gets a refusal
 
 **Tests**: E3 is written against this structure; the manual CLI runs are the check for E2

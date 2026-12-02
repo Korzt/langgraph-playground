@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentlab"
+version = "0.1.0"
+description = "LangGraph agents and RAG on a local model, with an evaluation harness."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+# Runtime dependencies are pinned in requirements.txt (compiled from requirements.in).
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
