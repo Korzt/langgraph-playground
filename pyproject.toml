@@ -21,6 +21,7 @@ target-version = "py312"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # so tests can import the top-level `evals` package
 markers = [
     "integration: starts real subprocesses (MCP servers over stdio); skip with -m 'not integration'",
 ]

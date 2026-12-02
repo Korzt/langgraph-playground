@@ -36,6 +36,21 @@ Source: [spec.md](spec.md). Status 2026-12-02:
   passed, coverage 97.1%. Found on the way: `--cov=.` silently drops never-imported files
   (`rag/__main__.py` was missing, 93.7% looked better than the real 90%); fixed by testing
   every CLI `main()`. `.dockerignore` added for the image job.
+- **E4 committed** (`001b5e3`), plus `bcfbd50`: requirements compiled with
+  `uv pip compile --universal` (pip-compile pinned `pywin32` on Windows, which broke the
+  Linux CI install and the Docker build; on Linux it pinned `uvloop`, which breaks
+  Windows). Checked in `python:3.12-slim` (CI lint + tests, 97.1%), a fresh Windows venv,
+  and `docker build` (2.07 GB; E7 slims it).
+- **E5 code done (uncommitted).** `evals/`: datasets (validated JSONL, CRLF-proof hash,
+  tag subsets), scorers, suites (`retrieval` with no chat model, `rag`, `agents`), runner
+  (N repeats, per-item pass rate, spread, flaky and failing items, crashes recorded not
+  fatal), gate (thresholds + regression, skipped on a dataset change), judge (report-only,
+  `judge-check` for agreement and kappa), CLI (`python -m evals run|judge-check`, JSON and
+  markdown, `$GITHUB_STEP_SUMMARY`, `--update-baseline` refuses subsets). Agent tasks: 12
+  calculator (alternative valid tool paths allowed) and 4 drafter, 5 tagged `pr`. 74 new
+  tests (179 total, 97%); every scorer has a pass and a fail case.
+- **E5 blocked:** E5.1 RAG questions (need the CBO PDF); E5.7 labels and E5.8 baseline
+  runs and thresholds (need Ollama and E0.3 models).
 - **E4 open, needs a push (review first):** E4.3 throwaway PRs (lint fail, coverage fail),
   E4.4 image on `:main` after merge, E4.5 consumers row in `github-actions` (after CI is
   green on `main`, so the badge works). The deferred gitleaks scan must pass before the

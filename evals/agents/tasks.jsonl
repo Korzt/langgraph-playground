@@ -1,0 +1,16 @@
+{"id": "react-add-trivial", "agent": "react", "turns": ["What is 2 + 2?"], "answer": 4, "tools": [["add"]], "tags": ["pr"]}
+{"id": "react-add-decimals", "agent": "react", "turns": ["Add 2.5 and 4.25."], "answer": 6.75, "tools": [["add"]]}
+{"id": "react-subtract-negative", "agent": "react", "turns": ["Subtract 100 from 37."], "answer": -63, "tools": [["subtract"]], "tags": ["pr"]}
+{"id": "react-divide-fraction", "agent": "react", "turns": ["What is 1 divided by 8?"], "answer": 0.125, "tools": [["divide"]]}
+{"id": "react-power", "agent": "react", "turns": ["What is 2 to the power of 10?"], "answer": 1024, "tools": [["power"]]}
+{"id": "react-subtract-then-multiply", "agent": "react", "turns": ["What is (15 - 4) * 3?"], "answer": 33, "tools": [["subtract", "multiply"]], "tags": ["pr"]}
+{"id": "react-divide-then-add", "agent": "react", "turns": ["What is 144 divided by 12, plus 3?"], "answer": 15, "tools": [["divide", "add"]]}
+{"id": "react-multiply-chain", "agent": "react", "turns": ["What is 7 times 6 times 2?"], "answer": 84, "tools": [["multiply", "multiply"]]}
+{"id": "react-add-then-square", "agent": "react", "turns": ["Add 3 and 4, then square the result."], "answer": 49, "tools": [["add", "power"], ["add", "multiply"]]}
+{"id": "react-average", "agent": "react", "turns": ["What is the average of 4, 8 and 15?"], "answer": 9, "tools": [["add", "add", "divide"]], "tags": ["pr"]}
+{"id": "react-discount", "agent": "react", "turns": ["A jacket costs 40 dollars. What does it cost after a 25% discount?"], "answer": 30, "tools": [["multiply"], ["multiply", "subtract"], ["subtract", "multiply"], ["divide", "subtract"]]}
+{"id": "react-compound-growth", "agent": "react", "turns": ["1000 grows by 5% a year, compounded. How much is it after 3 years? Use 1.05 to the power of 3."], "answer": 1157.625, "tools": [["power", "multiply"]]}
+{"id": "drafter-exact-line", "agent": "drafter", "turns": ["Create a document that says exactly: Meeting moved to Friday at 10am.", "Save it as meeting.txt."], "file": "meeting.txt", "contains": ["Meeting moved to Friday at 10am"], "tags": ["pr"]}
+{"id": "drafter-edit-list", "agent": "drafter", "turns": ["Start a shopping list with milk and eggs.", "Add bread to the list.", "Save it as shopping.md."], "file": "shopping.md", "contains": ["milk", "eggs", "bread"]}
+{"id": "drafter-load-and-append", "agent": "drafter", "turns": ["Load todo.md and add a line that says: - book dentist", "Save it as todo.md."], "file": "todo.md", "contains": ["- call Sam", "- book dentist"], "seed_files": {"todo.md": "- call Sam\n"}}
+{"id": "drafter-title-and-body", "agent": "drafter", "turns": ["Write a document with the title 'Weekly report' and one line underneath: All tasks done.", "Save it as report.md."], "file": "report.md", "contains": ["Weekly report", "All tasks done"]}
