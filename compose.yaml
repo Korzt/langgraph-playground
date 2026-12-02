@@ -1,0 +1,60 @@
+# docker compose up --build      → API on http://localhost:8000 (no .env needed)
+#
+# The first start downloads the chat model (2–5 GB) into the `ollama-models` volume and
+# builds the vector store; later starts reuse both. GPU: see compose.gpu.yaml (NVIDIA),
+# compose.rocm.yaml (AMD) or compose.host-ollama.yaml (Ollama installed on the host).
+
+name: agentlab
+
+x-model: &model ${LLM_MODEL:-qwen2.5:3b}  # small default; set LLM_MODEL for more
+
+services:
+  ollama:
+    image: ollama/ollama:0.40.19
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-shot: pulls the configured model, then exits. Fast when it's already there.
+  ollama-pull:
+    image: ollama/ollama:0.40.19
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull"]
+    command: [*model]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+  products:
+    build: servers/go-json-server
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LLM_MODEL: *model
+      OLLAMA_BASE_URL: http://ollama:11434
+      GO_SERVER_URL: http://products:3000
+    volumes:
+      - app-data:/data # vector store and embedding model, kept across restarts
+    depends_on:
+      ollama:
+        condition: service_healthy
+      ollama-pull:
+        condition: service_completed_successfully
+      products:
+        condition: service_healthy
+
+volumes:
+  ollama-models:
+  app-data:

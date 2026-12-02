@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentlab"
+version = "0.1.0"
+description = "LangGraph agents and RAG on a local model, with an evaluation harness."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+# Runtime dependencies are pinned in requirements.txt (compiled from requirements.in).
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]  # so tests can import the top-level `evals` package
+markers = [
+    "integration: starts real subprocesses (MCP servers over stdio); skip with -m 'not integration'",
+]
+
+[tool.coverage.run]
+# CI runs `pytest --cov=.` (python.yml), which overrides `source`; `omit` keeps the tests
+# themselves out of the total either way.
+source = ["agentlab"]
+branch = true
+omit = ["tests/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

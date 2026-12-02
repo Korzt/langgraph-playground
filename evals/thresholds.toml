@@ -1,0 +1,31 @@
+# Eval gate: per suite, a minimum per metric, and the largest drop from the baseline
+# allowed per metric ([<suite>.tolerance]). See evals/gate.py.
+#
+# Minimums are set in E5.8, just below the default model's baseline, and justified in
+# .spec/decisions/0001-evaluation.md. Until then a suite has tolerances only, so the
+# regression check works as soon as a baseline exists.
+#
+# Report-only metrics (faithfulness, steps) are never gated.
+
+[retrieval]
+
+[retrieval.tolerance]
+hit_at_k = 0.0          # deterministic: any drop is a real change
+reciprocal_rank = 0.0
+
+[rag]
+
+[rag.tolerance]
+facts_present = 0.10
+citations_grounded = 0.10
+refusal_correct = 0.10
+pass_rate = 0.10
+
+[agents]
+
+[agents.tolerance]
+answer_correct = 0.10
+trajectory_match = 0.15
+file_saved = 0.10
+content_correct = 0.10
+pass_rate = 0.10
