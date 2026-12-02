@@ -1,0 +1,25 @@
+# Runtime dependencies. Edit this file, then compile the pinned requirements.txt:
+#   pip-compile requirements.in
+
+# Agents
+langgraph
+langchain-core
+langchain-text-splitters
+
+# Models: Ollama by default, Gemini optional
+langchain-ollama
+langchain-google-genai
+
+# RAG: local embeddings, PDF loading, vector store
+# (no langchain-community: it's being sunset; pypdf and fastembed are used directly)
+fastembed
+pypdf
+langchain-chroma
+
+# MCP
+mcp
+langchain-mcp-adapters
+httpx
+
+# Config
+python-dotenv

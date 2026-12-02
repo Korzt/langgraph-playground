@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+
+# Local config (copy .env.example)
+.env
+
+# Vector store
+.chroma/
+
+# Tests and tooling
+.pytest_cache/
+.coverage
+coverage.json
+coverage.xml
+htmlcov/
+.ruff_cache/
+
+# Eval runs (baseline.json is committed)
+evals/results/runs/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -31,7 +31,7 @@ This repository demonstrates several AI agent patterns built with:
 
 ## Prerequisites
 
-- Python 3.11
+- Python 3.12
 - `pip`
 - A Google API key set as `GOOGLE_API_KEY` in `.env`
 - Optional: Docker if you want to build the container
@@ -115,7 +115,7 @@ Build the container image from the repository root:
 docker build -t 25ai-langgraph-playground .
 ```
 
-The current `Dockerfile` installs Python 3.11, Rust toolchain dependencies, and the required Python packages.
+The current `Dockerfile` installs Python 3.12, Rust toolchain dependencies, and the required Python packages.
 
 ## Notes
 

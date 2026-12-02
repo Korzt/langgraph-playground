@@ -1,0 +1,10 @@
+# Dev and test tools. Compile after requirements.txt:
+#   pip-compile requirements-dev.in
+# Constrained to requirements.txt, not including it: install both
+#   pip install -r requirements.txt -r requirements-dev.txt
+-c requirements.txt
+
+pip-tools
+pytest
+pytest-cov
+ruff
